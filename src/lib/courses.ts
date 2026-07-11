@@ -1,0 +1,1629 @@
+// Static course & chapter content. Adding a new project = add another entry here.
+// Each chapter is a series of "blocks" the ChapterView renders in order.
+
+export type Block =
+  | { kind: "prose"; text: string }
+  | { kind: "heading"; text: string; level?: 2 | 3 }
+  | { kind: "list"; items: string[]; ordered?: boolean }
+  | { kind: "callout"; tone: "why" | "tip" | "warning" | "note"; title: string; text: string }
+  | { kind: "code"; lang: string; filename?: string; code: string }
+  | { kind: "file"; path: string; purpose: string; when: string; connects: string; code: string; lang: string; explanation: string }
+  | { kind: "command"; shell: string; explain: string }
+  | { kind: "summary"; wins: string[]; expect: string[]; errors: { problem: string; fix: string }[] };
+
+export interface Chapter {
+  id: string;
+  title: string;
+  kind: "intro" | "setup" | "structure" | "build" | "wrapup";
+  minutes: number;
+  summary: string;
+  blocks: Block[];
+}
+
+export interface Course {
+  id: string;
+  slug: string;
+  title: string;
+  tagline: string;
+  level: "Beginner" | "Intermediate" | "Advanced";
+  hours: number;
+  stack: string[];
+  outcomes: string[];
+  chapters: Chapter[];
+}
+
+// ---------- shared helpers ----------
+const nodeVerCheck: Block = {
+  kind: "command",
+  shell: "node -v && npm -v",
+  explain: "Prints your Node.js and npm versions. Node should be v18 or higher.",
+};
+
+// ============================================================================
+// COURSE 1 — MERN AUTHENTICATION
+// ============================================================================
+const mernAuth: Course = {
+  id: "mern-auth",
+  slug: "mern-auth",
+  title: "Production-Ready MERN Authentication",
+  tagline:
+    "Build a real signup / login / protected-route system from scratch with MongoDB, Express, React, and Node.js — the same architecture used in production apps.",
+  level: "Beginner",
+  hours: 8,
+  stack: ["MongoDB", "Express", "React", "Node.js", "JWT", "bcrypt"],
+  outcomes: [
+    "Set up a full-stack MERN project the way senior devs do",
+    "Design a secure user model with hashed passwords",
+    "Issue and verify JSON Web Tokens on the server",
+    "Protect API routes with middleware",
+    "Store the session on the client and gate protected pages in React",
+  ],
+  chapters: [
+    {
+      id: "intro",
+      title: "1. Introduction",
+      kind: "intro",
+      minutes: 8,
+      summary: "What you're building, why authentication matters, and how the pieces fit together.",
+      blocks: [
+        { kind: "prose", text: "By the end of this course you will have built a complete authentication system with signup, login, logout, and protected routes — the foundation of every real product. You'll write it in your own VS Code, run it in your own terminal, and store users in your own MongoDB database." },
+        { kind: "heading", text: "What you'll build" },
+        { kind: "list", items: [
+          "A signup page that creates a new user with a hashed password",
+          "A login page that returns a JSON Web Token (JWT)",
+          "A protected dashboard page only signed-in users can see",
+          "Logout that clears the session",
+          "A REST API with clean folder structure: routes → controllers → models",
+        ]},
+        { kind: "heading", text: "The pieces" },
+        { kind: "list", items: [
+          "MongoDB — where users are stored",
+          "Express — the HTTP server exposing the API",
+          "React — the UI the user sees in the browser",
+          "Node.js — the runtime that runs Express",
+          "bcrypt — hashes passwords so we never store them in plain text",
+          "JWT — signed tokens that prove who the user is on future requests",
+        ]},
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "We split the app into a client (React) and a server (Express) because they solve different problems: React renders UI, Express serves data. This same split is used at almost every real SaaS company. When your app grows, you can deploy them independently — different scaling, different logs, different teams." },
+        { kind: "prose", text: "Ready? Head to Chapter 2 and let's install the tools." },
+      ],
+    },
+
+    {
+      id: "requirements",
+      title: "2. Requirements — install your tools",
+      kind: "setup",
+      minutes: 20,
+      summary: "Install VS Code, Node.js, Git, MongoDB, Postman, and the VS Code extensions we'll use.",
+      blocks: [
+        { kind: "prose", text: "Before we write a single line of code, we need a real development environment. Skipping this chapter causes 90% of the errors beginners get later, so please install everything before moving on." },
+
+        { kind: "heading", text: "1. VS Code" },
+        { kind: "prose", text: "The code editor. Download from code.visualstudio.com and install with defaults." },
+        { kind: "callout", tone: "why", title: "Why VS Code?", text: "It's free, fast, and has by far the best JavaScript/TypeScript support. It's what most professional developers use." },
+
+        { kind: "heading", text: "2. Node.js (v18 or newer)" },
+        { kind: "prose", text: "Node is the JavaScript runtime that runs your server. Get the LTS installer from nodejs.org." },
+        nodeVerCheck,
+        { kind: "callout", tone: "warning", title: "Version matters", text: "If Node prints v16 or lower, upgrade. Many modern libraries require v18+." },
+
+        { kind: "heading", text: "3. Git" },
+        { kind: "prose", text: "Git tracks your code changes so you can undo mistakes and share your project. Download from git-scm.com." },
+        { kind: "command", shell: "git --version", explain: "Should print git version 2.something." },
+
+        { kind: "heading", text: "4. MongoDB Community Server + MongoDB Compass" },
+        { kind: "prose", text: "MongoDB is the database. Compass is the visual GUI so you can see what's inside. Get both from mongodb.com/try/download/community." },
+        { kind: "callout", tone: "tip", title: "MongoDB Atlas alternative", text: "If installing locally is painful, create a free cluster at mongodb.com/atlas. You'll get a connection string like mongodb+srv://... and can use it wherever we say MONGO_URI." },
+
+        { kind: "heading", text: "5. Postman" },
+        { kind: "prose", text: "Postman lets you call your API without a UI. Perfect for testing signup and login endpoints before we build the React app. Download from postman.com/downloads." },
+
+        { kind: "heading", text: "6. VS Code extensions" },
+        { kind: "list", items: [
+          "ES7+ React/Redux/React-Native snippets",
+          "Prettier — Code formatter",
+          "ESLint",
+          "MongoDB for VS Code",
+          "Thunder Client (a lightweight Postman inside VS Code)",
+        ]},
+
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Real dev teams standardize on tools so every engineer's environment behaves the same. If your Node version, editor, and formatter match mine, bugs won't magically appear on your machine and disappear on mine." },
+      ],
+    },
+
+    {
+      id: "create-project",
+      title: "3. Create the MERN project",
+      kind: "setup",
+      minutes: 25,
+      summary: "Scaffold the client and the server, initialize git, install dependencies.",
+      blocks: [
+        { kind: "prose", text: "We'll create one root folder that contains two sub-projects: server (Express) and client (React). This is the standard monorepo layout for small MERN apps." },
+
+        { kind: "heading", text: "Step 1 — Create the root folder" },
+        { kind: "command", shell: "mkdir mern-auth && cd mern-auth", explain: "Creates the root folder and moves into it." },
+        { kind: "command", shell: "git init", explain: "Initializes an empty git repo so we can commit as we go." },
+
+        { kind: "heading", text: "Step 2 — Create the server" },
+        { kind: "command", shell: "mkdir server && cd server && npm init -y", explain: "Creates a new Node project. -y accepts all defaults." },
+        { kind: "command",
+          shell: "npm install express mongoose dotenv cors bcryptjs jsonwebtoken cookie-parser",
+          explain: "Installs the server's runtime dependencies. Read what each is for below.",
+        },
+        { kind: "list", items: [
+          "express — the web framework",
+          "mongoose — talks to MongoDB from Node",
+          "dotenv — loads secrets from a .env file",
+          "cors — lets the React client (different origin) call the API",
+          "bcryptjs — hashes passwords",
+          "jsonwebtoken — creates and verifies JWTs",
+          "cookie-parser — reads cookies from incoming requests",
+        ]},
+        { kind: "command", shell: "npm install --save-dev nodemon", explain: "nodemon restarts the server automatically when files change. Dev-only." },
+
+        { kind: "heading", text: "Step 3 — Add server scripts" },
+        { kind: "prose", text: "Open server/package.json and replace the \"scripts\" section:" },
+        { kind: "code", lang: "json", filename: "server/package.json (scripts field)", code: `"scripts": {
+  "dev": "nodemon server.js",
+  "start": "node server.js"
+}` },
+
+        { kind: "heading", text: "Step 4 — Create the client" },
+        { kind: "command", shell: "cd .. && npm create vite@latest client -- --template react", explain: "Creates a React app called client using Vite. When prompted, pick React → JavaScript." },
+        { kind: "command", shell: "cd client && npm install", explain: "Installs React and Vite dependencies." },
+        { kind: "command", shell: "npm install axios react-router-dom", explain: "axios talks to our API. react-router-dom handles client-side routing." },
+
+        { kind: "heading", text: "Step 5 — .gitignore" },
+        { kind: "prose", text: "In the ROOT mern-auth folder, create a .gitignore file so we never commit secrets or node_modules:" },
+        { kind: "code", lang: "gitignore", filename: ".gitignore", code: `node_modules
+.env
+.DS_Store
+dist
+build` },
+
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Splitting into client and server folders means each can have its own package.json, dependencies, and deploy pipeline. Putting node_modules and .env in .gitignore is non-negotiable — .env holds your database password and JWT secret. If you commit it to GitHub, bots will find it within minutes." },
+      ],
+    },
+
+    {
+      id: "folder-structure",
+      title: "4. Folder structure",
+      kind: "structure",
+      minutes: 15,
+      summary: "The exact folders and files we'll create, and why each exists.",
+      blocks: [
+        { kind: "prose", text: "Before we write code, let's lay out the architecture. Create these empty folders now — you'll fill them as we go." },
+        { kind: "code", lang: "text", filename: "Project structure", code: `mern-auth/
+├── server/
+│   ├── config/
+│   │   └── db.js               # MongoDB connection
+│   ├── controllers/
+│   │   └── authController.js   # signup / login / me logic
+│   ├── middleware/
+│   │   └── authMiddleware.js   # verifies JWT on protected routes
+│   ├── models/
+│   │   └── User.js             # Mongoose user schema
+│   ├── routes/
+│   │   └── authRoutes.js       # POST /signup, POST /login, GET /me
+│   ├── .env                    # MONGO_URI, JWT_SECRET, PORT
+│   └── server.js               # Express app entry point
+└── client/
+    ├── src/
+    │   ├── api/
+    │   │   └── axios.js        # pre-configured axios instance
+    │   ├── context/
+    │   │   └── AuthContext.jsx # user + login/logout across the app
+    │   ├── pages/
+    │   │   ├── Login.jsx
+    │   │   ├── Signup.jsx
+    │   │   └── Dashboard.jsx
+    │   ├── components/
+    │   │   └── ProtectedRoute.jsx
+    │   ├── App.jsx
+    │   └── main.jsx
+    └── .env                    # VITE_API_URL` },
+        { kind: "callout", tone: "why", title: "Why this shape?", text: "Every folder answers one question: 'where does X live?' Business logic lives in controllers. Data shape lives in models. HTTP wiring lives in routes. When your project grows to 50 files, this convention keeps you sane. It's the same layout used in the Express docs and in most production Node APIs." },
+      ],
+    },
+
+    {
+      id: "server-env",
+      title: "5. The server — environment & entry point",
+      kind: "build",
+      minutes: 20,
+      summary: "Create .env, db.js, and server.js. Boot the server and confirm it connects to MongoDB.",
+      blocks: [
+        {
+          kind: "file",
+          path: "server/.env",
+          purpose: "Stores secrets so they never appear in source code.",
+          when: "Right now, before touching the database.",
+          connects: "Loaded by dotenv in server.js.",
+          lang: "dotenv",
+          code: `PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/mern-auth
+JWT_SECRET=change_this_to_a_long_random_string
+CLIENT_URL=http://localhost:5173`,
+          explanation: "PORT is the port Express listens on. MONGO_URI points at your local Mongo (or paste your Atlas URI). JWT_SECRET is the key we'll sign tokens with — treat it like a password. CLIENT_URL tells CORS which origin is allowed to call us.",
+        },
+        {
+          kind: "file",
+          path: "server/config/db.js",
+          purpose: "Connects to MongoDB using mongoose. One function, called once at boot.",
+          when: "Before server.js, because server.js will import it.",
+          connects: "Imported by server.js and awaited before app.listen().",
+          lang: "javascript",
+          code: `import mongoose from "mongoose";
+
+export const connectDB = async () => {
+  try {
+    const conn = await mongoose.connect(process.env.MONGO_URI);
+    console.log(\`✅ MongoDB connected: \${conn.connection.host}\`);
+  } catch (err) {
+    console.error("❌ MongoDB connection error:", err.message);
+    process.exit(1);
+  }
+};`,
+          explanation: "We wrap the connect call in try/catch because if the DB is unreachable, we want the server to crash immediately (process.exit(1)) rather than run in a broken state. The green log is a cheap sanity check you'll rely on every day.",
+        },
+        {
+          kind: "file",
+          path: "server/server.js",
+          purpose: "The Express app entry point. Wires middleware, routes, and starts the HTTP listener.",
+          when: "After db.js exists.",
+          connects: "Uses config/db.js and routes/authRoutes.js (created next chapter).",
+          lang: "javascript",
+          code: `import express from "express";
+import dotenv from "dotenv";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import { connectDB } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+
+dotenv.config();
+await connectDB();
+
+const app = express();
+
+app.use(express.json());
+app.use(cookieParser());
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+
+app.get("/", (_req, res) => res.json({ status: "ok" }));
+app.use("/api/auth", authRoutes);
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(\`🚀 Server on http://localhost:\${PORT}\`));`,
+          explanation: "dotenv.config() must run before anything reads process.env. express.json() lets us read JSON request bodies. cookieParser() reads cookies. cors() allows the React origin to make requests with credentials. The root route is a health check you can hit in the browser.",
+        },
+        { kind: "callout", tone: "warning", title: "Enable ES modules", text: "Because we use `import`/`export`, add `\"type\": \"module\"` to server/package.json (top level, not inside scripts)." },
+        { kind: "command", shell: "cd server && npm run dev", explain: "Starts Mongo-connected Express in dev mode. You should see the two green logs. Visit http://localhost:5000 and see {\"status\":\"ok\"}." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "We split db.js out of server.js so the DB connection can be tested and reused independently. server.js is now a boring wiring file — no logic. Boring is good: the file you edit least is the file that breaks least." },
+      ],
+    },
+
+    {
+      id: "user-model",
+      title: "6. The User model — schema + password hashing",
+      kind: "build",
+      minutes: 20,
+      summary: "Design the users collection with mongoose and hash passwords before saving.",
+      blocks: [
+        {
+          kind: "file",
+          path: "server/models/User.js",
+          purpose: "Defines the shape of a user document and hashes the password on save.",
+          when: "Before the controller — the controller uses this model.",
+          connects: "Imported by controllers/authController.js.",
+          lang: "javascript",
+          code: `import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
+
+const userSchema = new mongoose.Schema(
+  {
+    name:     { type: String, required: true, trim: true },
+    email:    { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: true, minlength: 6 },
+  },
+  { timestamps: true }
+);
+
+// Hash the password every time it changes, before saving.
+userSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) return next();
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
+  next();
+});
+
+// Instance method to compare a plaintext attempt against the hash.
+userSchema.methods.matchPassword = function (plain) {
+  return bcrypt.compare(plain, this.password);
+};
+
+export default mongoose.model("User", userSchema);`,
+          explanation: "The pre('save') hook runs before every save. this.isModified('password') means we skip re-hashing if only, say, the name changed. bcrypt.genSalt(10) creates a random salt with cost factor 10 — a good default balance of security and speed. matchPassword is an instance method so we can call user.matchPassword(attempt) in the login controller.",
+        },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "We NEVER store passwords in plain text. If our database leaked tomorrow, an attacker with the raw table still could not log in as any user, because bcrypt hashes are one-way. Adding a salt means two users with the same password have different hashes — this defeats rainbow-table attacks." },
+        { kind: "callout", tone: "warning", title: "Common mistake", text: "Don't hash the password inside the controller. Doing it in the pre-save hook means it's impossible to accidentally save a plain-text password from anywhere in the codebase." },
+      ],
+    },
+
+    {
+      id: "auth-controller",
+      title: "7. Auth controllers — signup, login, me",
+      kind: "build",
+      minutes: 30,
+      summary: "Write the three business-logic functions and issue a JWT on successful auth.",
+      blocks: [
+        {
+          kind: "file",
+          path: "server/controllers/authController.js",
+          purpose: "The three functions that power authentication: register a new user, log in an existing one, and return the current user.",
+          when: "After the User model exists.",
+          connects: "Imported by routes/authRoutes.js.",
+          lang: "javascript",
+          code: `import jwt from "jsonwebtoken";
+import User from "../models/User.js";
+
+const signToken = (userId) =>
+  jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: "7d" });
+
+const cookieOpts = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+};
+
+// POST /api/auth/signup
+export const signup = async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+    if (!name || !email || !password)
+      return res.status(400).json({ message: "All fields are required" });
+
+    const exists = await User.findOne({ email });
+    if (exists) return res.status(409).json({ message: "Email already in use" });
+
+    const user = await User.create({ name, email, password });
+    const token = signToken(user._id);
+
+    res
+      .status(201)
+      .cookie("token", token, cookieOpts)
+      .json({ user: { id: user._id, name: user.name, email: user.email }, token });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// POST /api/auth/login
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const user = await User.findOne({ email });
+    if (!user || !(await user.matchPassword(password)))
+      return res.status(401).json({ message: "Invalid credentials" });
+
+    const token = signToken(user._id);
+    res
+      .cookie("token", token, cookieOpts)
+      .json({ user: { id: user._id, name: user.name, email: user.email }, token });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// GET /api/auth/me  (protected)
+export const me = async (req, res) => {
+  const user = await User.findById(req.userId).select("-password");
+  res.json({ user });
+};
+
+// POST /api/auth/logout
+export const logout = (_req, res) => {
+  res.clearCookie("token").json({ message: "Logged out" });
+};`,
+          explanation: "signToken wraps jwt.sign so we only decide the payload shape and expiry in one place. We return the token BOTH as an httpOnly cookie (great default — invisible to JS, immune to XSS) AND in the JSON body (handy for mobile clients or if you prefer localStorage). Note the identical 'Invalid credentials' error whether the email doesn't exist or the password is wrong — this prevents email enumeration.",
+        },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Controllers only contain business logic — no route wiring, no schema. This means the same function can be exposed by REST, GraphQL, or even called in a test with a fake req/res. Small pure-ish functions are the easiest thing to debug at 2am." },
+      ],
+    },
+
+    {
+      id: "auth-middleware-routes",
+      title: "8. Middleware & routes — protecting the API",
+      kind: "build",
+      minutes: 20,
+      summary: "Write the JWT verifier middleware and wire the four routes.",
+      blocks: [
+        {
+          kind: "file",
+          path: "server/middleware/authMiddleware.js",
+          purpose: "Reads the JWT (from cookie or Authorization header), verifies it, and attaches the userId to the request.",
+          when: "Before authRoutes.js — the route uses it.",
+          connects: "Used by GET /api/auth/me and any other protected route you add later.",
+          lang: "javascript",
+          code: `import jwt from "jsonwebtoken";
+
+export const protect = (req, res, next) => {
+  const bearer = req.headers.authorization?.startsWith("Bearer ")
+    ? req.headers.authorization.split(" ")[1]
+    : null;
+  const token = req.cookies?.token || bearer;
+
+  if (!token) return res.status(401).json({ message: "Not authenticated" });
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.userId = decoded.id;
+    next();
+  } catch {
+    res.status(401).json({ message: "Invalid or expired token" });
+  }
+};`,
+          explanation: "We accept the token from either the cookie or the Authorization header. jwt.verify throws if the signature is wrong or the token is expired — either case is a 401. On success we attach req.userId, which the controller reads.",
+        },
+        {
+          kind: "file",
+          path: "server/routes/authRoutes.js",
+          purpose: "Maps URLs to controller functions.",
+          when: "After controller + middleware exist.",
+          connects: "Mounted at /api/auth by server.js.",
+          lang: "javascript",
+          code: `import { Router } from "express";
+import { signup, login, logout, me } from "../controllers/authController.js";
+import { protect } from "../middleware/authMiddleware.js";
+
+const router = Router();
+
+router.post("/signup", signup);
+router.post("/login", login);
+router.post("/logout", logout);
+router.get("/me", protect, me);
+
+export default router;`,
+          explanation: "Notice how thin this file is — that's the point. Adding a new endpoint later means one line here. Never put logic in a routes file; keep it in controllers.",
+        },
+        { kind: "heading", text: "Test with Postman", level: 3 },
+        { kind: "list", ordered: true, items: [
+          "POST http://localhost:5000/api/auth/signup with JSON body { name, email, password } → expect 201 + user + token.",
+          "POST http://localhost:5000/api/auth/login with { email, password } → expect 200 + user + token.",
+          "GET http://localhost:5000/api/auth/me with Authorization: Bearer <token> → expect the user.",
+          "GET /api/auth/me with no token → expect 401.",
+        ]},
+        { kind: "callout", tone: "tip", title: "Save the collection", text: "In Postman, save these three requests into a 'MERN Auth' collection. You'll re-run them constantly as you build the frontend." },
+      ],
+    },
+
+    {
+      id: "client-shell",
+      title: "9. The React client — routing, axios, AuthContext",
+      kind: "build",
+      minutes: 25,
+      summary: "Set up React Router, a pre-configured axios instance, and a global AuthContext.",
+      blocks: [
+        {
+          kind: "file",
+          path: "client/.env",
+          purpose: "Points the client at the local API.",
+          when: "Now, before starting the dev server.",
+          connects: "Read by axios.js.",
+          lang: "dotenv",
+          code: `VITE_API_URL=http://localhost:5000/api`,
+          explanation: "Vite exposes any variable prefixed with VITE_ to your React code via import.meta.env.",
+        },
+        {
+          kind: "file",
+          path: "client/src/api/axios.js",
+          purpose: "One shared axios instance with the base URL and cookie support enabled.",
+          when: "Before AuthContext, which uses it.",
+          connects: "Used everywhere we call the API.",
+          lang: "javascript",
+          code: `import axios from "axios";
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  withCredentials: true, // sends the httpOnly cookie
+});
+
+export default api;`,
+          explanation: "withCredentials: true is critical — without it, the browser will NOT include the auth cookie on cross-origin requests, so /me would always 401.",
+        },
+        {
+          kind: "file",
+          path: "client/src/context/AuthContext.jsx",
+          purpose: "Provides `user`, `login`, `signup`, `logout`, and a loading flag to every component.",
+          when: "Before App.jsx, which wraps the app in it.",
+          connects: "Used by pages/Login, pages/Signup, pages/Dashboard, and ProtectedRoute.",
+          lang: "jsx",
+          code: `import { createContext, useContext, useEffect, useState } from "react";
+import api from "../api/axios";
+
+const AuthContext = createContext(null);
+export const useAuth = () => useContext(AuthContext);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get("/auth/me")
+      .then(({ data }) => setUser(data.user))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const login = async (email, password) => {
+    const { data } = await api.post("/auth/login", { email, password });
+    setUser(data.user);
+  };
+
+  const signup = async (name, email, password) => {
+    const { data } = await api.post("/auth/signup", { name, email, password });
+    setUser(data.user);
+  };
+
+  const logout = async () => {
+    await api.post("/auth/logout");
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}`,
+          explanation: "On first mount we call /auth/me to rehydrate the session — the browser has the cookie, so if the user reloaded the page, they stay logged in. The loading flag lets protected routes show a spinner instead of redirecting during that first check.",
+        },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Auth is application-wide state, so it belongs in a Context, not in each page. Any component can call useAuth() and get the current user without prop-drilling. When we add more features later (comments, profile edit, etc.), they can all rely on the same source of truth." },
+      ],
+    },
+
+    {
+      id: "client-pages",
+      title: "10. Pages — Signup, Login, Dashboard, ProtectedRoute",
+      kind: "build",
+      minutes: 30,
+      summary: "Build the three pages and the wrapper that gates protected content.",
+      blocks: [
+        {
+          kind: "file",
+          path: "client/src/components/ProtectedRoute.jsx",
+          purpose: "Wraps any page that requires authentication. Redirects to /login if there is no user.",
+          when: "Before App.jsx.",
+          connects: "Used in App.jsx around the Dashboard route.",
+          lang: "jsx",
+          code: `import { Navigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
+export default function ProtectedRoute({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <p style={{ padding: 24 }}>Loading…</p>;
+  if (!user) return <Navigate to="/login" replace />;
+  return children;
+}`,
+          explanation: "Waiting on `loading` is essential — otherwise on refresh we'd flash the login page for a split second before /me resolves.",
+        },
+        {
+          kind: "file",
+          path: "client/src/pages/Signup.jsx",
+          purpose: "Signup form. Calls context.signup then navigates to /dashboard.",
+          when: "Any time.",
+          connects: "Uses AuthContext.",
+          lang: "jsx",
+          code: `import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
+export default function Signup() {
+  const { signup } = useAuth();
+  const nav = useNavigate();
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [err, setErr] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setErr("");
+    try {
+      await signup(form.name, form.email, form.password);
+      nav("/dashboard");
+    } catch (e) {
+      setErr(e.response?.data?.message || "Signup failed");
+    }
+  };
+
+  return (
+    <form onSubmit={submit} style={{ maxWidth: 360, margin: "40px auto" }}>
+      <h2>Create an account</h2>
+      <input placeholder="Name" value={form.name}
+        onChange={e => setForm({ ...form, name: e.target.value })} />
+      <input placeholder="Email" type="email" value={form.email}
+        onChange={e => setForm({ ...form, email: e.target.value })} />
+      <input placeholder="Password (min 6)" type="password" value={form.password}
+        onChange={e => setForm({ ...form, password: e.target.value })} />
+      {err && <p style={{ color: "crimson" }}>{err}</p>}
+      <button type="submit">Sign up</button>
+      <p>Have an account? <Link to="/login">Log in</Link></p>
+    </form>
+  );
+}`,
+          explanation: "We keep a single `form` state object rather than three useStates — less code, same result. Error messages come from the server so users see the real reason (e.g. 'Email already in use').",
+        },
+        {
+          kind: "file",
+          path: "client/src/pages/Login.jsx",
+          purpose: "Login form.",
+          when: "Any time.",
+          connects: "Uses AuthContext.",
+          lang: "jsx",
+          code: `import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
+export default function Login() {
+  const { login } = useAuth();
+  const nav = useNavigate();
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [err, setErr] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    try {
+      await login(form.email, form.password);
+      nav("/dashboard");
+    } catch (e) {
+      setErr(e.response?.data?.message || "Login failed");
+    }
+  };
+
+  return (
+    <form onSubmit={submit} style={{ maxWidth: 360, margin: "40px auto" }}>
+      <h2>Welcome back</h2>
+      <input placeholder="Email" type="email" value={form.email}
+        onChange={e => setForm({ ...form, email: e.target.value })} />
+      <input placeholder="Password" type="password" value={form.password}
+        onChange={e => setForm({ ...form, password: e.target.value })} />
+      {err && <p style={{ color: "crimson" }}>{err}</p>}
+      <button type="submit">Log in</button>
+      <p>New here? <Link to="/signup">Create an account</Link></p>
+    </form>
+  );
+}`,
+          explanation: "This is almost a mirror of Signup — a good sign your API and Context are cleanly designed. If they weren't, this page would have to know about tokens, cookies, or HTTP.",
+        },
+        {
+          kind: "file",
+          path: "client/src/pages/Dashboard.jsx",
+          purpose: "Protected page that shows the current user and a logout button.",
+          when: "Any time.",
+          connects: "Uses AuthContext.",
+          lang: "jsx",
+          code: `import { useAuth } from "../context/AuthContext";
+
+export default function Dashboard() {
+  const { user, logout } = useAuth();
+  return (
+    <div style={{ maxWidth: 480, margin: "40px auto" }}>
+      <h2>Welcome, {user.name} 👋</h2>
+      <p>Email: {user.email}</p>
+      <button onClick={logout}>Log out</button>
+    </div>
+  );
+}`,
+          explanation: "Because ProtectedRoute has already checked user exists, we can safely read user.name without a null check.",
+        },
+        {
+          kind: "file",
+          path: "client/src/App.jsx",
+          purpose: "Wires the routes together.",
+          when: "After all pages exist.",
+          connects: "Rendered by main.jsx inside the AuthProvider.",
+          lang: "jsx",
+          code: `import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import Dashboard from "./pages/Dashboard";
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route
+            path="/dashboard"
+            element={<ProtectedRoute><Dashboard /></ProtectedRoute>}
+          />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}`,
+          explanation: "AuthProvider wraps BrowserRouter so useAuth() works anywhere in the tree. The wildcard route sends any unknown URL to /dashboard, which ProtectedRoute then bounces to /login if needed — nice UX.",
+        },
+        { kind: "command", shell: "cd client && npm run dev", explain: "Starts Vite on http://localhost:5173. Open it, sign up, log in, refresh — you should stay logged in." },
+      ],
+    },
+
+    {
+      id: "wrapup",
+      title: "11. You did it — recap, common errors, next steps",
+      kind: "wrapup",
+      minutes: 10,
+      summary: "Everything you built, common bugs, and what to add next.",
+      blocks: [
+        { kind: "summary",
+          wins: [
+            "Full-stack MERN project with clean folder architecture",
+            "Users stored in MongoDB with bcrypt-hashed passwords",
+            "JWT issued as an httpOnly cookie (defends against XSS)",
+            "Middleware protecting a real API route",
+            "React app with AuthContext, protected routes, and session rehydration",
+          ],
+          expect: [
+            "You can sign up on http://localhost:5173/signup",
+            "You can log in and land on /dashboard",
+            "Refreshing /dashboard keeps you logged in",
+            "Logging out clears the cookie and bounces you to /login",
+          ],
+          errors: [
+            { problem: "CORS error in the browser console", fix: "Confirm CLIENT_URL in server/.env matches http://localhost:5173 exactly and that cors is called with credentials: true." },
+            { problem: "/me always returns 401 after refresh", fix: "Confirm withCredentials: true on the axios instance AND credentials: true on the server cors config." },
+            { problem: "MongoServerError: E11000 duplicate key", fix: "Email is already in use — try another. This is the unique index doing its job." },
+            { problem: "'jwt malformed'", fix: "Cookie/localStorage still holds an old token. Clear site data in devtools and log in again." },
+          ],
+        },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Every choice — httpOnly cookies, bcrypt in a pre-save hook, JWT verification in middleware, AuthContext for global state — is what you'd find in a production codebase. The stack is small enough to hold in your head, but the shape scales to hundreds of routes." },
+        { kind: "heading", text: "Where to go next" },
+        { kind: "list", items: [
+          "Add email verification with a token sent by Nodemailer.",
+          "Add password reset (a signed short-lived token in an email link).",
+          "Add refresh tokens for longer sessions.",
+          "Take the MERN Real-Time Chat course next — you'll reuse this exact auth to gate socket connections.",
+        ]},
+      ],
+    },
+  ],
+};
+
+// ============================================================================
+// COURSE 2 — MERN REAL-TIME CHAT (Socket.IO)
+// ============================================================================
+const mernChat: Course = {
+  id: "mern-chat",
+  slug: "mern-chat",
+  title: "MERN Real-Time Chat with Socket.IO",
+  tagline:
+    "Ship a real chat app: multiple rooms, live messages, typing indicators, and a persistent message history stored in MongoDB.",
+  level: "Intermediate",
+  hours: 10,
+  stack: ["MongoDB", "Express", "React", "Node.js", "Socket.IO", "JWT"],
+  outcomes: [
+    "Set up Socket.IO on both server and client",
+    "Authenticate socket connections with the same JWT used by the REST API",
+    "Design a message model that scales past 10,000 messages per room",
+    "Broadcast events to rooms, not to everyone",
+    "Show typing indicators and online-user lists without polling",
+  ],
+  chapters: [
+    {
+      id: "intro",
+      title: "1. Introduction",
+      kind: "intro",
+      minutes: 8,
+      summary: "What you'll build and why WebSockets beat polling.",
+      blocks: [
+        { kind: "prose", text: "In this course you'll build a real-time chat with rooms, live message updates, typing indicators, and a scrollable history. It reuses the auth system from Course 1 — if you haven't done that one yet, do it first." },
+        { kind: "heading", text: "What you'll build" },
+        { kind: "list", items: [
+          "Create and join chat rooms",
+          "Send messages that everyone in the room sees instantly",
+          "See who's typing right now",
+          "See a list of currently-online users per room",
+          "Message history persists in MongoDB — reloading the page keeps the conversation",
+        ]},
+        { kind: "callout", tone: "why", title: "Why WebSockets (Socket.IO) and not just HTTP polling?", text: "Polling means the browser asks 'anything new?' every second. That's wasted bandwidth and CPU, and messages arrive up to a second late. A WebSocket is one long-lived connection the server can push through — instant, cheap, and used by every serious chat product (Slack, Discord, WhatsApp Web)." },
+      ],
+    },
+    {
+      id: "requirements",
+      title: "2. Requirements",
+      kind: "setup",
+      minutes: 10,
+      summary: "You need the same tools as Course 1, plus the finished MERN Auth codebase.",
+      blocks: [
+        { kind: "prose", text: "This course assumes you have Node 18+, MongoDB running, VS Code, and the finished mern-auth project from Course 1. If you don't, copy that project into a new folder called mern-chat and continue there." },
+        { kind: "command", shell: "cp -r mern-auth mern-chat && cd mern-chat", explain: "Duplicates your MERN Auth project as the starting point." },
+        { kind: "callout", tone: "tip", title: "Fresh git history", text: "Delete the .git folder inside mern-chat and run git init again if you want a clean history for this new project." },
+      ],
+    },
+    {
+      id: "install",
+      title: "3. Install Socket.IO",
+      kind: "setup",
+      minutes: 8,
+      summary: "Add the Socket.IO server and client libraries.",
+      blocks: [
+        { kind: "command", shell: "cd server && npm install socket.io", explain: "The server-side Socket.IO library." },
+        { kind: "command", shell: "cd ../client && npm install socket.io-client", explain: "The browser-side counterpart." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Socket.IO isn't required — the browser has native WebSockets. But Socket.IO adds automatic reconnection, room support, and fallbacks to long-polling on networks that block WebSockets. For a chat app it saves days of infrastructure work." },
+      ],
+    },
+    {
+      id: "structure",
+      title: "4. Folder additions",
+      kind: "structure",
+      minutes: 8,
+      summary: "New folders for message model, message routes, and socket handlers.",
+      blocks: [
+        { kind: "code", lang: "text", filename: "New files (added to the MERN Auth structure)", code: `server/
+├── models/
+│   ├── User.js       (from Course 1)
+│   ├── Room.js       ← new
+│   └── Message.js    ← new
+├── controllers/
+│   ├── authController.js
+│   └── chatController.js  ← new
+├── routes/
+│   ├── authRoutes.js
+│   └── chatRoutes.js      ← new
+└── sockets/
+    └── index.js           ← new (socket event handlers)
+
+client/src/
+├── pages/
+│   ├── Login.jsx, Signup.jsx, Dashboard.jsx
+│   ├── Rooms.jsx      ← new
+│   └── ChatRoom.jsx   ← new
+└── socket.js          ← new (shared socket connection)` },
+        { kind: "callout", tone: "why", title: "Why a sockets folder?", text: "Sockets are neither routes nor controllers — they're event handlers. Giving them their own folder keeps server.js clean and makes it obvious where to look when 'the live update stopped working'." },
+      ],
+    },
+    {
+      id: "models",
+      title: "5. Room and Message models",
+      kind: "build",
+      minutes: 15,
+      summary: "Design the two new collections that back the chat.",
+      blocks: [
+        { kind: "file", path: "server/models/Room.js", purpose: "A chat room. Any user can create one.", when: "Now.", connects: "Referenced by Message.roomId.",
+          lang: "javascript",
+          code: `import mongoose from "mongoose";
+
+const roomSchema = new mongoose.Schema(
+  {
+    name:      { type: String, required: true, unique: true, trim: true },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  },
+  { timestamps: true }
+);
+
+export default mongoose.model("Room", roomSchema);`,
+          explanation: "unique on name prevents two rooms called '#general'. createdBy links back to the User model so we can show 'created by Anna' later.",
+        },
+        { kind: "file", path: "server/models/Message.js", purpose: "One chat message.", when: "After Room.js.", connects: "Read by chatController for history, written by the socket handler on 'send'.",
+          lang: "javascript",
+          code: `import mongoose from "mongoose";
+
+const messageSchema = new mongoose.Schema(
+  {
+    roomId: { type: mongoose.Schema.Types.ObjectId, ref: "Room", required: true, index: true },
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    userName: { type: String, required: true },
+    text:   { type: String, required: true, trim: true, maxlength: 2000 },
+  },
+  { timestamps: true }
+);
+
+// Compound index: we always query 'latest messages in a room'.
+messageSchema.index({ roomId: 1, createdAt: -1 });
+
+export default mongoose.model("Message", messageSchema);`,
+          explanation: "We denormalize userName onto the message. Yes, it's duplicated — but chat is read-heavy and this saves a JOIN on every fetch. The compound index makes 'give me the 50 most recent messages in room X' O(log n) instead of a full scan.",
+        },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Chat is the classic case for denormalization. Users read messages 1000× more than they update their name. Optimizing for the read path (denormalize, index by roomId+createdAt) is worth the tiny cost that a name change won't retroactively update old messages." },
+      ],
+    },
+    {
+      id: "rest-history",
+      title: "6. REST route — load message history",
+      kind: "build",
+      minutes: 15,
+      summary: "GET /api/chat/rooms and GET /api/chat/rooms/:id/messages so a new tab can catch up.",
+      blocks: [
+        { kind: "file", path: "server/controllers/chatController.js", purpose: "List rooms, create rooms, load a room's history.", when: "After the models.", connects: "Used by chatRoutes.js.", lang: "javascript",
+          code: `import Room from "../models/Room.js";
+import Message from "../models/Message.js";
+
+export const listRooms = async (_req, res) => {
+  const rooms = await Room.find().sort({ createdAt: -1 });
+  res.json({ rooms });
+};
+
+export const createRoom = async (req, res) => {
+  const { name } = req.body;
+  if (!name) return res.status(400).json({ message: "Name required" });
+  try {
+    const room = await Room.create({ name, createdBy: req.userId });
+    res.status(201).json({ room });
+  } catch (e) {
+    if (e.code === 11000) return res.status(409).json({ message: "Room name taken" });
+    res.status(500).json({ message: e.message });
+  }
+};
+
+export const roomHistory = async (req, res) => {
+  const msgs = await Message.find({ roomId: req.params.id })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .lean();
+  res.json({ messages: msgs.reverse() });
+};`,
+          explanation: "History is capped at 50 messages so the initial payload stays small. We sort DESC + limit + reverse so we always ship the most recent 50 in chronological order.",
+        },
+        { kind: "file", path: "server/routes/chatRoutes.js", purpose: "Wire the chat endpoints.", when: "Now.", connects: "Mount in server.js with app.use('/api/chat', chatRoutes).", lang: "javascript",
+          code: `import { Router } from "express";
+import { protect } from "../middleware/authMiddleware.js";
+import { listRooms, createRoom, roomHistory } from "../controllers/chatController.js";
+
+const router = Router();
+router.use(protect); // every chat route requires auth
+
+router.get("/rooms", listRooms);
+router.post("/rooms", createRoom);
+router.get("/rooms/:id/messages", roomHistory);
+
+export default router;`,
+          explanation: "router.use(protect) applies the middleware to every route below it. Cleaner than repeating protect on each line.",
+        },
+      ],
+    },
+    {
+      id: "socket-server",
+      title: "7. Socket server — authenticated realtime",
+      kind: "build",
+      minutes: 25,
+      summary: "Attach Socket.IO to the HTTP server, verify JWT on connection, handle join/message/typing.",
+      blocks: [
+        { kind: "file", path: "server/sockets/index.js", purpose: "All Socket.IO event handling.", when: "Now.", connects: "Called from server.js with the HTTP server instance.", lang: "javascript",
+          code: `import { Server } from "socket.io";
+import jwt from "jsonwebtoken";
+import Message from "../models/Message.js";
+import User from "../models/User.js";
+
+export const attachSockets = (httpServer) => {
+  const io = new Server(httpServer, {
+    cors: { origin: process.env.CLIENT_URL, credentials: true },
+  });
+
+  // Verify JWT on the initial handshake.
+  io.use(async (socket, next) => {
+    try {
+      const token = socket.handshake.auth?.token;
+      if (!token) return next(new Error("No token"));
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const user = await User.findById(decoded.id).select("_id name");
+      if (!user) return next(new Error("User missing"));
+      socket.data.user = user;
+      next();
+    } catch {
+      next(new Error("Auth failed"));
+    }
+  });
+
+  io.on("connection", (socket) => {
+    const { user } = socket.data;
+
+    socket.on("room:join", (roomId) => {
+      socket.join(roomId);
+      socket.to(roomId).emit("presence:join", { userId: user._id, name: user.name });
+    });
+
+    socket.on("room:leave", (roomId) => {
+      socket.leave(roomId);
+      socket.to(roomId).emit("presence:leave", { userId: user._id });
+    });
+
+    socket.on("message:send", async ({ roomId, text }, ack) => {
+      if (!text?.trim()) return ack?.({ error: "Empty" });
+      const msg = await Message.create({
+        roomId, text: text.trim(), userId: user._id, userName: user.name,
+      });
+      io.to(roomId).emit("message:new", msg);
+      ack?.({ ok: true });
+    });
+
+    socket.on("typing", ({ roomId, isTyping }) => {
+      socket.to(roomId).emit("typing", { userId: user._id, name: user.name, isTyping });
+    });
+  });
+
+  return io;
+};`,
+          explanation: "io.use is middleware that runs once per connection — a perfect place to verify the JWT. We store the decoded user on socket.data so every subsequent handler has it. Note io.to(roomId) vs socket.to(roomId) — the first also sends to the sender (so their own message renders instantly with the DB id), the second doesn't.",
+        },
+        { kind: "callout", tone: "warning", title: "Update server.js", text: "Replace `app.listen(...)` with a real HTTP server so Socket.IO can attach to it:" },
+        { kind: "code", lang: "javascript", filename: "server/server.js (bottom)", code: `import { createServer } from "http";
+import { attachSockets } from "./sockets/index.js";
+
+const httpServer = createServer(app);
+attachSockets(httpServer);
+httpServer.listen(PORT, () => console.log(\`🚀 Server on http://localhost:\${PORT}\`));` },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Same JWT everywhere means one auth story. If a token is invalid, both the REST API AND the socket reject it — no gap for an attacker to slip through. Using rooms (socket.join(roomId)) means we don't broadcast every message to every connection — that would melt the server at 1,000 concurrent users." },
+      ],
+    },
+    {
+      id: "client-socket",
+      title: "8. Client — shared socket + chat UI",
+      kind: "build",
+      minutes: 30,
+      summary: "One socket connection for the whole app, a room list page, and a chat room page.",
+      blocks: [
+        { kind: "file", path: "client/src/socket.js", purpose: "One socket.io-client instance we import from anywhere.", when: "Before pages that need it.", connects: "Used by ChatRoom.jsx.", lang: "javascript",
+          code: `import { io } from "socket.io-client";
+
+let socket;
+export const getSocket = (token) => {
+  if (!socket) {
+    socket = io(import.meta.env.VITE_API_URL.replace("/api", ""), {
+      auth: { token },
+      autoConnect: false,
+    });
+  }
+  return socket;
+};`,
+          explanation: "autoConnect: false lets us delay the connection until we have a token. The lazy singleton means one connection per browser tab, even if multiple components import it.",
+        },
+        { kind: "file", path: "client/src/pages/Rooms.jsx", purpose: "List existing rooms and let the user create one.", when: "Now.", connects: "Uses api (axios).", lang: "jsx",
+          code: `import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import api from "../api/axios";
+
+export default function Rooms() {
+  const [rooms, setRooms] = useState([]);
+  const [name, setName] = useState("");
+
+  const load = () => api.get("/chat/rooms").then(({ data }) => setRooms(data.rooms));
+  useEffect(() => { load(); }, []);
+
+  const create = async (e) => {
+    e.preventDefault();
+    await api.post("/chat/rooms", { name });
+    setName("");
+    load();
+  };
+
+  return (
+    <div style={{ maxWidth: 480, margin: "40px auto" }}>
+      <h2>Rooms</h2>
+      <form onSubmit={create}>
+        <input placeholder="new room name" value={name} onChange={e => setName(e.target.value)} />
+        <button>Create</button>
+      </form>
+      <ul>
+        {rooms.map(r => (
+          <li key={r._id}><Link to={\`/rooms/\${r._id}\`}>#{r.name}</Link></li>
+        ))}
+      </ul>
+    </div>
+  );
+}` , explanation: "Nothing surprising — this is just a REST-backed list. The magic starts in the next file."},
+        { kind: "file", path: "client/src/pages/ChatRoom.jsx", purpose: "The real chat UI. Connects the socket, joins the room, renders live messages.", when: "Now.", connects: "Uses socket.js and api.js.", lang: "jsx",
+          code: `import { useEffect, useRef, useState } from "react";
+import { useParams } from "react-router-dom";
+import api from "../api/axios";
+import { getSocket } from "../socket";
+import { useAuth } from "../context/AuthContext";
+
+export default function ChatRoom() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const [messages, setMessages] = useState([]);
+  const [text, setText] = useState("");
+  const [typing, setTyping] = useState([]);
+  const bottomRef = useRef(null);
+
+  useEffect(() => {
+    // Load history via REST.
+    api.get(\`/chat/rooms/\${id}/messages\`).then(({ data }) => setMessages(data.messages));
+
+    // Grab the token from our axios cookie flow by asking /me? We already have user.
+    // For this demo we read the token from a cookie by asking /auth/me.
+    // Simpler: pass the token through login response and stash in localStorage.
+    const token = localStorage.getItem("token");
+    const socket = getSocket(token);
+    if (!socket.connected) socket.connect();
+
+    socket.emit("room:join", id);
+
+    socket.on("message:new", (msg) => setMessages(prev => [...prev, msg]));
+    socket.on("typing", ({ userId, name, isTyping }) => {
+      setTyping(prev => {
+        const others = prev.filter(t => t.userId !== userId);
+        return isTyping ? [...others, { userId, name }] : others;
+      });
+    });
+
+    return () => {
+      socket.emit("room:leave", id);
+      socket.off("message:new");
+      socket.off("typing");
+    };
+  }, [id]);
+
+  useEffect(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), [messages]);
+
+  const send = (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    getSocket().emit("message:send", { roomId: id, text });
+    setText("");
+    getSocket().emit("typing", { roomId: id, isTyping: false });
+  };
+
+  return (
+    <div style={{ maxWidth: 640, margin: "20px auto" }}>
+      <div style={{ height: 400, overflow: "auto", border: "1px solid #ddd", padding: 12 }}>
+        {messages.map(m => (
+          <div key={m._id}><b>{m.userName}:</b> {m.text}</div>
+        ))}
+        <div ref={bottomRef} />
+      </div>
+      {typing.length > 0 && (
+        <p style={{ fontStyle: "italic" }}>
+          {typing.map(t => t.name).join(", ")} typing…
+        </p>
+      )}
+      <form onSubmit={send}>
+        <input value={text} onChange={e => {
+          setText(e.target.value);
+          getSocket().emit("typing", { roomId: id, isTyping: e.target.value.length > 0 });
+        }} />
+        <button>Send</button>
+      </form>
+    </div>
+  );
+}`,
+          explanation: "History via REST + realtime via socket is the standard chat pattern. The cleanup in useEffect's return prevents duplicate listeners when navigating rooms — miss it and every room switch doubles the messages you see.",
+        },
+        { kind: "callout", tone: "tip", title: "Token access", text: "For this course we store the JWT in localStorage after login (adjust your AuthContext to setItem it) so the socket can read it. In production you'd also send the cookie or use a short-lived socket token endpoint." },
+      ],
+    },
+    {
+      id: "wrapup",
+      title: "9. Wrap-up",
+      kind: "wrapup",
+      minutes: 8,
+      summary: "Test with two browsers, common issues, what to add next.",
+      blocks: [
+        { kind: "summary",
+          wins: [
+            "REST for history, WebSocket for realtime — the industry-standard chat architecture",
+            "JWT verified on the socket handshake — one auth story across the app",
+            "Room-scoped broadcasts, no message leaks between rooms",
+            "Typing indicators and message persistence out of the box",
+          ],
+          expect: [
+            "Open two different browsers (Chrome + Firefox), sign in as two users, join the same room, and see messages arrive instantly on both.",
+            "Reload — history is still there.",
+            "Start typing in one browser, see 'X typing…' in the other.",
+          ],
+          errors: [
+            { problem: "Socket connects but 'Auth failed' immediately", fix: "Confirm the token you pass to getSocket() is the same JWT the API accepts. Check localStorage.getItem('token')." },
+            { problem: "Messages appear twice", fix: "Missing cleanup in the useEffect return. socket.off('message:new') on unmount." },
+            { problem: "Others don't see my messages", fix: "Confirm socket.join(roomId) fires before the first message:send. The client must emit room:join." },
+          ],
+        },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Every choice — REST for history, sockets for realtime, JWT for both, denormalized userName, compound index — is optimized for the two things chat does most: 'load the room' and 'push a new message'. Optimize for the hot path and everything else takes care of itself." },
+        { kind: "list", items: [
+          "Add unread counts per room",
+          "Add message editing/deletion (broadcast a 'message:update' event)",
+          "Add file/image uploads with S3 or Cloudinary",
+          "Take the AI Chatbot course next and give your app a smart assistant",
+        ]},
+      ],
+    },
+  ],
+};
+
+// ============================================================================
+// COURSE 3 — AI CHATBOT (MERN + AI API)
+// ============================================================================
+const aiChatbot: Course = {
+  id: "ai-chatbot",
+  slug: "ai-chatbot",
+  title: "Production-Ready AI Chatbot (MERN + AI API)",
+  tagline:
+    "Build a ChatGPT-style app: streaming responses, per-user conversation history, and a clean architecture that swaps AI providers with a single line.",
+  level: "Intermediate",
+  hours: 9,
+  stack: ["MongoDB", "Express", "React", "Node.js", "AI SDK", "Server-Sent Events"],
+  outcomes: [
+    "Call an AI provider from a Node backend without leaking API keys",
+    "Stream tokens back to the browser as they're generated",
+    "Persist multi-turn conversations per user",
+    "Design a provider-agnostic AI service you can swap in one line",
+    "Ship a UI that feels as smooth as ChatGPT",
+  ],
+  chapters: [
+    {
+      id: "intro",
+      title: "1. Introduction",
+      kind: "intro",
+      minutes: 8,
+      summary: "What an AI chatbot really is under the hood.",
+      blocks: [
+        { kind: "prose", text: "You'll build a full ChatGPT-style app: sign up, start a conversation, watch the AI's answer stream in token by token, come back tomorrow and pick up where you left off." },
+        { kind: "heading", text: "What you'll build" },
+        { kind: "list", items: [
+          "Login / signup (reused from Course 1)",
+          "A sidebar of your past conversations",
+          "A chat window with streaming AI responses",
+          "Message history saved per user in MongoDB",
+          "A backend service that talks to an AI provider (OpenAI-compatible) with your API key kept safe",
+        ]},
+        { kind: "callout", tone: "why", title: "Why not just call the AI from React?", text: "Because your API key would be visible to anyone opening devtools. The pattern is always: browser → your server (adds the API key) → AI provider. Your server is a thin proxy that also enforces per-user limits, logs usage, and persists history." },
+      ],
+    },
+    {
+      id: "requirements",
+      title: "2. Requirements",
+      kind: "setup",
+      minutes: 8,
+      summary: "Tools + an AI API key.",
+      blocks: [
+        { kind: "prose", text: "Same base tools as Course 1 (Node 18+, MongoDB, VS Code, git). Start from the finished MERN Auth codebase and copy it into a new folder called ai-chatbot." },
+        { kind: "heading", text: "You'll need an AI API key" },
+        { kind: "list", items: [
+          "OpenAI: platform.openai.com → API keys",
+          "Or any OpenAI-compatible provider (Groq, Together, OpenRouter). We'll write the code so the base URL is swappable.",
+        ]},
+        { kind: "callout", tone: "warning", title: "Never commit your key", text: "The key goes in server/.env, which is in .gitignore. If you ever paste it in a public place, revoke it immediately in the provider dashboard." },
+      ],
+    },
+    {
+      id: "install",
+      title: "3. Install the AI SDK",
+      kind: "setup",
+      minutes: 5,
+      summary: "One package on the server.",
+      blocks: [
+        { kind: "command", shell: "cd server && npm install openai", explain: "The official Node client. It works with any OpenAI-compatible endpoint by setting baseURL." },
+      ],
+    },
+    {
+      id: "structure",
+      title: "4. Folder additions",
+      kind: "structure",
+      minutes: 6,
+      summary: "New model, controller, service, and page.",
+      blocks: [
+        { kind: "code", lang: "text", filename: "New files", code: `server/
+├── models/
+│   └── Conversation.js   ← new (holds a list of messages)
+├── services/
+│   └── ai.js             ← new (talks to OpenAI-compatible API)
+├── controllers/
+│   └── chatController.js ← new
+└── routes/
+    └── chatRoutes.js     ← new
+
+client/src/pages/
+├── Chat.jsx              ← new` },
+        { kind: "callout", tone: "why", title: "Why a services folder?", text: "The 'services' folder is where you put integrations with the outside world (AI providers, email, payments). Controllers stay small and talk to services. If you ever swap OpenAI for Anthropic, only services/ai.js changes." },
+      ],
+    },
+    {
+      id: "env-model",
+      title: "5. .env, Conversation model, and the AI service",
+      kind: "build",
+      minutes: 25,
+      summary: "Configure secrets, define how a conversation is stored, wrap the AI call.",
+      blocks: [
+        { kind: "file", path: "server/.env (add these lines)", purpose: "Store the AI provider settings.", when: "Now.", connects: "Read by services/ai.js.", lang: "dotenv",
+          code: `OPENAI_API_KEY=sk-...your-key...
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-4o-mini`,
+          explanation: "Keeping baseURL and model in env means switching providers is a config change, not a code change. Try Groq's base URL later for wild speed.",
+        },
+        { kind: "file", path: "server/models/Conversation.js", purpose: "A conversation is a title + an ordered array of messages.", when: "Now.", connects: "Used by chatController.", lang: "javascript",
+          code: `import mongoose from "mongoose";
+
+const messageSchema = new mongoose.Schema({
+  role: { type: String, enum: ["user", "assistant", "system"], required: true },
+  content: { type: String, required: true },
+  createdAt: { type: Date, default: Date.now },
+}, { _id: false });
+
+const convSchema = new mongoose.Schema({
+  userId:   { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  title:    { type: String, default: "New chat" },
+  messages: { type: [messageSchema], default: [] },
+}, { timestamps: true });
+
+export default mongoose.model("Conversation", convSchema);`,
+          explanation: "Messages are embedded in the conversation document — one read pulls the whole chat. This is fine up to a few hundred messages per conversation; past that, split into a separate Message collection.",
+        },
+        { kind: "file", path: "server/services/ai.js", purpose: "The one place we talk to the AI provider.", when: "Before the controller.", connects: "Used by chatController.stream.", lang: "javascript",
+          code: `import OpenAI from "openai";
+
+const client = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+  baseURL: process.env.OPENAI_BASE_URL,
+});
+
+const SYSTEM_PROMPT =
+  "You are a friendly, concise assistant. Prefer bullet points for lists.";
+
+export async function* streamCompletion(messages) {
+  const stream = await client.chat.completions.create({
+    model: process.env.OPENAI_MODEL,
+    stream: true,
+    messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
+  });
+  for await (const chunk of stream) {
+    const delta = chunk.choices[0]?.delta?.content;
+    if (delta) yield delta;
+  }
+}`,
+          explanation: "This is an async generator — you can `for await` its output. Each yield is one small string of tokens. The controller will pass each yield straight through to the browser.",
+        },
+      ],
+    },
+    {
+      id: "streaming-controller",
+      title: "6. Controller — SSE streaming endpoint",
+      kind: "build",
+      minutes: 25,
+      summary: "Return AI responses to the browser as they arrive using Server-Sent Events.",
+      blocks: [
+        { kind: "file", path: "server/controllers/chatController.js", purpose: "List conversations, load one, and stream a new AI response.", when: "After the service.", connects: "Used by chatRoutes.js.", lang: "javascript",
+          code: `import Conversation from "../models/Conversation.js";
+import { streamCompletion } from "../services/ai.js";
+
+export const listConvos = async (req, res) => {
+  const items = await Conversation.find({ userId: req.userId })
+    .select("_id title updatedAt")
+    .sort({ updatedAt: -1 });
+  res.json({ conversations: items });
+};
+
+export const getConvo = async (req, res) => {
+  const c = await Conversation.findOne({ _id: req.params.id, userId: req.userId });
+  if (!c) return res.status(404).json({ message: "Not found" });
+  res.json({ conversation: c });
+};
+
+export const streamMessage = async (req, res) => {
+  const { conversationId, text } = req.body;
+  if (!text) return res.status(400).json({ message: "text required" });
+
+  // Load or create conversation.
+  let convo = conversationId
+    ? await Conversation.findOne({ _id: conversationId, userId: req.userId })
+    : await Conversation.create({ userId: req.userId, title: text.slice(0, 40) });
+
+  convo.messages.push({ role: "user", content: text });
+
+  // SSE headers.
+  res.set({
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache",
+    Connection: "keep-alive",
+  });
+  res.flushHeaders();
+
+  // Tell the client the conversation id (in case it was just created).
+  res.write(\`event: meta\\ndata: \${JSON.stringify({ conversationId: convo._id })}\\n\\n\`);
+
+  let assistant = "";
+  try {
+    for await (const chunk of streamCompletion(
+      convo.messages.map(({ role, content }) => ({ role, content }))
+    )) {
+      assistant += chunk;
+      res.write(\`data: \${JSON.stringify({ delta: chunk })}\\n\\n\`);
+    }
+    convo.messages.push({ role: "assistant", content: assistant });
+    await convo.save();
+    res.write("event: done\\ndata: {}\\n\\n");
+  } catch (e) {
+    res.write(\`event: error\\ndata: \${JSON.stringify({ message: e.message })}\\n\\n\`);
+  } finally {
+    res.end();
+  }
+};`,
+          explanation: "Server-Sent Events (SSE) is a one-way HTTP stream. Each 'data: ...\\n\\n' line becomes one message on the browser's EventSource. We emit a 'meta' event first so the client knows the conversation id (in case we just created it), then a 'delta' per token, then a 'done' event.",
+        },
+        { kind: "file", path: "server/routes/chatRoutes.js", purpose: "Wire the AI routes.", when: "Now.", connects: "Mount at /api/chat in server.js.", lang: "javascript",
+          code: `import { Router } from "express";
+import { protect } from "../middleware/authMiddleware.js";
+import { listConvos, getConvo, streamMessage } from "../controllers/chatController.js";
+
+const router = Router();
+router.use(protect);
+router.get("/conversations", listConvos);
+router.get("/conversations/:id", getConvo);
+router.post("/stream", streamMessage);
+export default router;`,
+          explanation: "Nothing new here — same route pattern as before.",
+        },
+        { kind: "callout", tone: "why", title: "Why SSE and not WebSockets?", text: "SSE is one-way (server → client), which is exactly what AI streaming needs. It runs over normal HTTP, so it works through every proxy and firewall. WebSockets would be overkill here." },
+      ],
+    },
+    {
+      id: "client-chat",
+      title: "7. Client — streaming chat UI",
+      kind: "build",
+      minutes: 30,
+      summary: "Sidebar of conversations + a chat pane that renders tokens as they arrive.",
+      blocks: [
+        { kind: "file", path: "client/src/pages/Chat.jsx", purpose: "The whole chat UI.", when: "Now.", connects: "Uses api and the auth token from localStorage.", lang: "jsx",
+          code: `import { useEffect, useRef, useState } from "react";
+import api from "../api/axios";
+
+export default function Chat() {
+  const [convos, setConvos] = useState([]);
+  const [current, setCurrent] = useState(null); // {id, messages: [...]}
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const bottomRef = useRef(null);
+
+  const loadList = () =>
+    api.get("/chat/conversations").then(({ data }) => setConvos(data.conversations));
+  useEffect(() => { loadList(); }, []);
+
+  const openConvo = async (id) => {
+    const { data } = await api.get(\`/chat/conversations/\${id}\`);
+    setCurrent({ id, messages: data.conversation.messages });
+  };
+
+  const newChat = () => setCurrent({ id: null, messages: [] });
+
+  const send = async () => {
+    if (!input.trim() || busy) return;
+    const userMsg = { role: "user", content: input };
+    setCurrent(c => ({ ...c, messages: [...(c?.messages || []), userMsg,
+                                          { role: "assistant", content: "" }] }));
+    setInput("");
+    setBusy(true);
+
+    const token = localStorage.getItem("token");
+    const res = await fetch(\`\${import.meta.env.VITE_API_URL}/chat/stream\`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: \`Bearer \${token}\` },
+      body: JSON.stringify({ conversationId: current?.id, text: userMsg.content }),
+    });
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split("\\n\\n");
+      buf = parts.pop();
+      for (const p of parts) {
+        const lines = p.split("\\n");
+        const event = lines.find(l => l.startsWith("event:"))?.slice(6).trim() || "message";
+        const data = lines.find(l => l.startsWith("data:"))?.slice(5).trim();
+        if (!data) continue;
+        const payload = JSON.parse(data);
+        if (event === "meta" && !current?.id) {
+          setCurrent(c => ({ ...c, id: payload.conversationId }));
+        } else if (event === "message" && payload.delta) {
+          setCurrent(c => {
+            const msgs = [...c.messages];
+            msgs[msgs.length - 1] = {
+              ...msgs[msgs.length - 1],
+              content: msgs[msgs.length - 1].content + payload.delta,
+            };
+            return { ...c, messages: msgs };
+          });
+        }
+      }
+    }
+    setBusy(false);
+    loadList();
+  };
+
+  useEffect(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }),
+    [current?.messages]);
+
+  return (
+    <div style={{ display: "flex", height: "100vh" }}>
+      <aside style={{ width: 240, borderRight: "1px solid #ddd", padding: 12 }}>
+        <button onClick={newChat}>+ New chat</button>
+        {convos.map(c => (
+          <div key={c._id} style={{ padding: 6, cursor: "pointer" }}
+            onClick={() => openConvo(c._id)}>{c.title}</div>
+        ))}
+      </aside>
+      <main style={{ flex: 1, padding: 20, display: "flex", flexDirection: "column" }}>
+        <div style={{ flex: 1, overflow: "auto" }}>
+          {(current?.messages || []).map((m, i) => (
+            <div key={i} style={{ margin: "12px 0" }}>
+              <b>{m.role === "user" ? "You" : "AI"}:</b> {m.content}
+            </div>
+          ))}
+          <div ref={bottomRef} />
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input style={{ flex: 1 }} value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={e => e.key === "Enter" && send()} />
+          <button onClick={send} disabled={busy}>{busy ? "…" : "Send"}</button>
+        </div>
+      </main>
+    </div>
+  );
+}`,
+          explanation: "Instead of EventSource (which doesn't support headers), we use fetch + ReadableStream to consume the SSE. We buffer bytes until we hit a full \\n\\n boundary, then parse each event. Each 'delta' appends to the last message, giving that satisfying typewriter feel.",
+        },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Streaming is 90% of what makes ChatGPT feel alive. If you buffered the whole response and rendered it at the end, users would think it was broken. The extra ~40 lines of stream parsing are the single biggest UX win in this course." },
+      ],
+    },
+    {
+      id: "wrapup",
+      title: "8. Wrap-up",
+      kind: "wrapup",
+      minutes: 8,
+      summary: "Test, common issues, next steps.",
+      blocks: [
+        { kind: "summary",
+          wins: [
+            "AI proxy pattern: browser → server → provider (keys stay on the server)",
+            "SSE streaming that renders tokens as they arrive",
+            "Per-user conversation history",
+            "Provider-agnostic service — swap OpenAI for Groq or Together with two env vars",
+          ],
+          expect: [
+            "Start a new chat, ask 'write me a haiku about coffee', see the answer stream in.",
+            "Refresh — the conversation is in your sidebar.",
+            "Open a second conversation from the sidebar — messages persist per user.",
+          ],
+          errors: [
+            { problem: "401 from /chat/stream", fix: "Confirm the Authorization header is being sent and the JWT is still valid." },
+            { problem: "Whole response arrives at once (no streaming)", fix: "Some reverse proxies buffer responses. Add X-Accel-Buffering: no header in Express or disable buffering on your proxy." },
+            { problem: "Rate limit / 429 from the AI provider", fix: "Add per-user rate limiting in your controller. Keep a Map of {userId → lastRequestTime}." },
+          ],
+        },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Every serious AI product looks like this under the hood: a thin server that streams from a provider and persists per-user history. Once you understand this shape, adding tools (function calling), embeddings (retrieval), or model routing is incremental — the architecture doesn't change." },
+        { kind: "list", items: [
+          "Add markdown + code-block rendering with react-markdown",
+          "Add tool calling — let the AI hit your own API",
+          "Add retrieval over user-uploaded PDFs (embeddings + vector DB)",
+          "Add rate limiting and usage tracking per user",
+        ]},
+      ],
+    },
+  ],
+};
+
+// ============================================================================
+// EXPORTS
+// ============================================================================
+export const courses: Course[] = [mernAuth, mernChat, aiChatbot];
+
+export const getCourse = (slug: string) => courses.find((c) => c.slug === slug);
+export const getChapter = (courseSlug: string, chapterId: string) => {
+  const course = getCourse(courseSlug);
+  if (!course) return null;
+  const index = course.chapters.findIndex((c) => c.id === chapterId);
+  if (index === -1) return null;
+  return {
+    course,
+    chapter: course.chapters[index],
+    index,
+    prev: index > 0 ? course.chapters[index - 1] : null,
+    next: index < course.chapters.length - 1 ? course.chapters[index + 1] : null,
+  };
+};
