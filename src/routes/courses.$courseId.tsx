@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { getCourse } from "@/lib/courses";
+import { getCourse, type Course } from "@/lib/courses";
 import { useCourseProgress } from "@/lib/progress";
 import { useAuth } from "@/lib/auth-context";
 import { Progress } from "@/components/ui/progress";
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/courses/$courseId")({
 });
 
 function CourseDetail() {
-  const { course } = Route.useLoaderData();
+  const { course } = Route.useLoaderData() as { course: Course };
   const { user } = useAuth();
   const { data: done } = useCourseProgress(course.id);
   const completedSet = done ?? new Set<string>();
