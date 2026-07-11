@@ -1,4 +1,5 @@
 import type { Block } from "@/lib/courses";
+import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { AlertCircle, Info, Lightbulb, Sparkles, Terminal, FileCode, CheckCircle2 } from "lucide-react";
 
@@ -20,7 +21,7 @@ function CodeBlock({ code, filename, lang }: { code: string; filename?: string; 
 }
 
 function Callout({ tone, title, text }: { tone: string; title: string; text: string }) {
-  const styles: Record<string, { bg: string; border: string; icon: JSX.Element; label: string }> = {
+  const styles: Record<string, { bg: string; border: string; icon: ReactNode; label: string }> = {
     why: { bg: "bg-accent-soft", border: "border-accent/30", icon: <Sparkles className="h-5 w-5 text-accent" />, label: "Why did we do it this way?" },
     tip: { bg: "bg-primary-soft", border: "border-primary/30", icon: <Lightbulb className="h-5 w-5 text-primary" />, label: "Tip" },
     warning: { bg: "bg-warning/15", border: "border-warning/40", icon: <AlertCircle className="h-5 w-5 text-warning-foreground" />, label: "Watch out" },
