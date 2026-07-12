@@ -1748,28 +1748,72 @@ export default function Chat() {
     [current?.messages]);
 
   return (
-    <div style={{ display: "flex", height: "100vh" }}>
-      <aside style={{ width: 240, borderRight: "1px solid #ddd", padding: 12 }}>
-        <button onClick={newChat}>+ New chat</button>
-        {convos.map(c => (
-          <div key={c._id} style={{ padding: 6, cursor: "pointer" }}
-            onClick={() => openConvo(c._id)}>{c.title}</div>
-        ))}
-      </aside>
-      <main style={{ flex: 1, padding: 20, display: "flex", flexDirection: "column" }}>
-        <div style={{ flex: 1, overflow: "auto" }}>
-          {(current?.messages || []).map((m, i) => (
-            <div key={i} style={{ margin: "12px 0" }}>
-              <b>{m.role === "user" ? "You" : "AI"}:</b> {m.content}
+    <div className="flex h-screen bg-slate-50">
+      <aside className="w-64 border-r border-slate-200 bg-white p-4 flex flex-col gap-3">
+        <button
+          onClick={newChat}
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 transition"
+        >
+          + New chat
+        </button>
+        <div className="flex-1 overflow-auto -mx-2">
+          {convos.map(c => (
+            <div
+              key={c._id}
+              onClick={() => openConvo(c._id)}
+              className={
+                "px-3 py-2 mx-2 rounded-lg text-sm cursor-pointer truncate transition " +
+                (current?.id === c._id
+                  ? "bg-indigo-50 text-indigo-700 font-medium"
+                  : "text-slate-700 hover:bg-slate-100")
+              }
+            >
+              {c.title}
             </div>
           ))}
-          <div ref={bottomRef} />
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <input style={{ flex: 1 }} value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => e.key === "Enter" && send()} />
-          <button onClick={send} disabled={busy}>{busy ? "…" : "Send"}</button>
+      </aside>
+
+      <main className="flex-1 flex flex-col">
+        <div className="flex-1 overflow-auto px-6 py-6">
+          <div className="mx-auto max-w-3xl space-y-5">
+            {(current?.messages || []).map((m, i) => (
+              <div key={i} className={\`flex \${m.role === "user" ? "justify-end" : "justify-start"}\`}>
+                <div
+                  className={
+                    "max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm " +
+                    (m.role === "user"
+                      ? "bg-indigo-600 text-white"
+                      : "bg-white border border-slate-200 text-slate-800")
+                  }
+                >
+                  <p className="text-xs font-semibold mb-1 opacity-70">
+                    {m.role === "user" ? "You" : "AI"}
+                  </p>
+                  <div className="whitespace-pre-wrap">{m.content}</div>
+                </div>
+              </div>
+            ))}
+            <div ref={bottomRef} />
+          </div>
+        </div>
+        <div className="border-t border-slate-200 bg-white p-4">
+          <div className="mx-auto max-w-3xl flex gap-2">
+            <input
+              className="flex-1 rounded-lg border border-slate-300 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Ask anything…"
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && send()}
+            />
+            <button
+              onClick={send}
+              disabled={busy}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
+            >
+              {busy ? "…" : "Send"}
+            </button>
+          </div>
         </div>
       </main>
     </div>
