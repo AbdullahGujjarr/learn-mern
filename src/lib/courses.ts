@@ -921,7 +921,7 @@ export default function App() {
 
     {
       id: "wrapup",
-      title: "11. You did it — recap, common errors, next steps",
+      title: "12. You did it — recap, common errors, next steps",
       kind: "wrapup",
       minutes: 10,
       summary: "Everything you built, common bugs, and what to add next.",
