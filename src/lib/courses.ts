@@ -1453,13 +1453,13 @@ const aiChatbot: Course = {
     "Build a ChatGPT-style app: streaming responses, per-user conversation history, and a clean architecture that swaps AI providers with a single line.",
   level: "Intermediate",
   hours: 9,
-  stack: ["MongoDB", "Express", "React", "Node.js", "AI SDK", "Server-Sent Events"],
+  stack: ["MongoDB", "Express", "React", "Node.js", "AI SDK", "Tailwind CSS", "Server-Sent Events"],
   outcomes: [
     "Call an AI provider from a Node backend without leaking API keys",
     "Stream tokens back to the browser as they're generated",
     "Persist multi-turn conversations per user",
     "Design a provider-agnostic AI service you can swap in one line",
-    "Ship a UI that feels as smooth as ChatGPT",
+    "Ship a ChatGPT-style UI styled with Tailwind CSS from Course 1",
   ],
   chapters: [
     {
