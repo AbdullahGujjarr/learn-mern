@@ -47,16 +47,17 @@ const mernAuth: Course = {
   slug: "mern-auth",
   title: "Production-Ready MERN Authentication",
   tagline:
-    "Build a real signup / login / protected-route system from scratch with MongoDB, Express, React, and Node.js — the same architecture used in production apps.",
+    "Build a real signup / login / protected-route system from scratch with MongoDB, Express, React, Node.js — and style every page the modern way with Tailwind CSS.",
   level: "Beginner",
-  hours: 8,
-  stack: ["MongoDB", "Express", "React", "Node.js", "JWT", "bcrypt"],
+  hours: 9,
+  stack: ["MongoDB", "Express", "React", "Node.js", "Tailwind CSS", "JWT", "bcrypt"],
   outcomes: [
     "Set up a full-stack MERN project the way senior devs do",
     "Design a secure user model with hashed passwords",
     "Issue and verify JSON Web Tokens on the server",
     "Protect API routes with middleware",
     "Store the session on the client and gate protected pages in React",
+    "Install and use Tailwind CSS to style a real React app with utility classes",
   ],
   chapters: [
     {
@@ -583,12 +584,126 @@ export function AuthProvider({ children }) {
     },
 
     {
-      id: "client-pages",
-      title: "10. Pages — Signup, Login, Dashboard, ProtectedRoute",
+      id: "tailwind-setup",
+      title: "10. Style with Tailwind CSS — install & the mental model",
       kind: "build",
-      minutes: 30,
-      summary: "Build the three pages and the wrapper that gates protected content.",
+      minutes: 25,
+      summary: "Add Tailwind CSS to the Vite React client and learn the utility-class mindset the way real teams use it.",
       blocks: [
+        { kind: "prose", text: "Every real product needs styles. We could write plain CSS files, but professional teams almost always reach for Tailwind CSS now — it lets you style directly in your JSX with tiny utility classes, keeps your CSS bundle small, and eliminates the 'what do I name this class?' problem forever." },
+        { kind: "heading", text: "Why Tailwind (in one paragraph)" },
+        { kind: "prose", text: "Tailwind gives you thousands of small classes like `p-4` (padding), `flex`, `text-lg`, `bg-white`, `rounded-xl`. You compose them on an element instead of writing custom CSS. Because you never leave your component file, you build UI 3-5× faster once your fingers know the classes. And because everyone on the team uses the same tokens, designs stay consistent." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Plain CSS forces you to invent class names (`.signup-form__submit-button--disabled`), keep them in sync with JSX, and audit unused rules. Tailwind removes all three problems: the class IS the style, so refactoring is safe, and the compiler ships only the utilities you actually used." },
+
+        { kind: "heading", text: "Step 1 — Install Tailwind in the client" },
+        { kind: "prose", text: "We use the official Tailwind + Vite plugin. Run these inside the `client` folder." },
+        { kind: "command", shell: "cd client && npm install -D tailwindcss @tailwindcss/vite", explain: "Installs Tailwind and its Vite plugin as dev dependencies. -D means dev-only — nothing ships to production runtime." },
+
+        { kind: "heading", text: "Step 2 — Register the Vite plugin" },
+        {
+          kind: "file",
+          path: "client/vite.config.js",
+          purpose: "Tell Vite to run the Tailwind compiler.",
+          when: "Right after installing Tailwind.",
+          connects: "Enables the @import in src/index.css to expand into real utility classes.",
+          lang: "javascript",
+          code: `import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+});`,
+          explanation: "Vite's config is where we register build-time plugins. Order matters: React first (so JSX is parsed), then Tailwind (so utility classes are collected from your JSX). This is all the Tailwind config you need — no separate tailwind.config.js required.",
+        },
+
+        { kind: "heading", text: "Step 3 — Import Tailwind in your CSS entry" },
+        {
+          kind: "file",
+          path: "client/src/index.css",
+          purpose: "Load Tailwind's base styles, components, and utilities.",
+          when: "Now, replacing any Vite starter CSS.",
+          connects: "Imported by main.jsx (already there from the Vite template).",
+          lang: "css",
+          code: `@import "tailwindcss";`,
+          explanation: "One line. That's the whole stylesheet in Tailwind v4 — the plugin scans your JSX, finds every utility class you used, and generates just those rules. Delete `App.css` if the Vite template created one; we won't need it.",
+        },
+        { kind: "callout", tone: "warning", title: "Keep the import in main.jsx", text: "Open client/src/main.jsx and make sure the line `import \"./index.css\";` is still there. Without it, no styles will apply." },
+
+        { kind: "heading", text: "Step 4 — Confirm it works" },
+        { kind: "command", shell: "npm run dev", explain: "Starts Vite. Open http://localhost:5173." },
+        {
+          kind: "file",
+          path: "client/src/App.jsx (temporary test)",
+          purpose: "A one-off sanity check that Tailwind is compiling.",
+          when: "Just for this step — we replace it in the next chapter.",
+          connects: "Rendered by main.jsx.",
+          lang: "jsx",
+          code: `export default function App() {
+  return (
+    <div className="min-h-screen bg-slate-100 flex items-center justify-center">
+      <h1 className="text-4xl font-bold text-indigo-600">
+        Tailwind is working 🎉
+      </h1>
+    </div>
+  );
+}`,
+          explanation: "`min-h-screen` = 100vh, `flex items-center justify-center` centers the child, `text-4xl` sets font size, `font-bold` and `text-indigo-600` do exactly what they say. If you see big indigo text on a light-grey full-screen background, you're done.",
+        },
+
+        { kind: "heading", text: "The mental model" },
+        { kind: "prose", text: "Almost every utility follows the same pattern: `property-value`. Once you learn the shorthand, you'll read a className like a sentence." },
+        { kind: "list", items: [
+          "Spacing: `p-4` = padding 1rem, `m-2` = margin 0.5rem, `px-6` = padding-left/right, `mt-8` = margin-top 2rem",
+          "Layout: `flex`, `grid`, `block`, `hidden`. Add `gap-4` for spacing between flex/grid children.",
+          "Alignment: `items-center` (cross-axis), `justify-between` (main-axis), `text-center`",
+          "Sizing: `w-full`, `w-64`, `h-screen`, `max-w-md`, `min-h-screen`",
+          "Color: `bg-white`, `text-slate-700`, `border-slate-200`. The number is the shade (50 → 950).",
+          "Typography: `text-sm`/`text-base`/`text-lg`/`text-2xl`, `font-medium`/`font-semibold`/`font-bold`",
+          "Borders & radius: `border`, `border-slate-300`, `rounded-md`, `rounded-2xl`",
+          "State: prefix with `hover:`, `focus:`, `disabled:`. Example: `hover:bg-indigo-700`",
+          "Responsive: prefix with `sm:`, `md:`, `lg:`. Mobile-first — a bare class applies at all sizes.",
+        ]},
+
+        { kind: "heading", text: "A tiny cheat-sheet component" },
+        {
+          kind: "file",
+          path: "client/src/components/Button.jsx",
+          purpose: "One reusable button so we're not copy-pasting class strings.",
+          when: "Now — the next chapter imports it.",
+          connects: "Used by Login, Signup, Dashboard.",
+          lang: "jsx",
+          code: `export default function Button({ children, className = "", ...props }) {
+  return (
+    <button
+      className={
+        "inline-flex items-center justify-center rounded-lg bg-indigo-600 " +
+        "px-4 py-2 text-sm font-semibold text-white shadow-sm " +
+        "hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 " +
+        "disabled:opacity-50 disabled:cursor-not-allowed transition " +
+        className
+      }
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}`,
+          explanation: "This is the standard 'extract a component, not a CSS class' Tailwind pattern. If you find yourself repeating the same 10 classes on 4 buttons, wrap them in a component — do NOT invent a `.btn` class in a separate file. The component IS your abstraction.",
+        },
+        { kind: "callout", tone: "tip", title: "VS Code superpower", text: "Install the 'Tailwind CSS IntelliSense' extension. You'll get autocomplete for every class name plus a color preview inline. It's the single biggest quality-of-life boost for Tailwind." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "We install Tailwind before we build the real UI so every page you touch from here on uses the same design language. If we bolted styles on at the end, we'd end up rewriting every page. Real teams pick their styling library on day one of a project for the same reason." },
+      ],
+    },
+
+    {
+      id: "client-pages",
+      title: "11. Pages — Signup, Login, Dashboard, ProtectedRoute (styled with Tailwind)",
+      kind: "build",
+      minutes: 35,
+      summary: "Build the three pages and the wrapper that gates protected content — using Tailwind classes for every style.",
+      blocks: [
+        { kind: "prose", text: "Now we combine everything: React Router + AuthContext + our new Tailwind toolkit. Every page below uses only utility classes — no CSS files needed." },
         {
           kind: "file",
           path: "client/src/components/ProtectedRoute.jsx",
@@ -601,22 +716,29 @@ import { useAuth } from "../context/AuthContext";
 
 export default function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
-  if (loading) return <p style={{ padding: 24 }}>Loading…</p>;
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-slate-500">
+        Loading…
+      </div>
+    );
+  }
   if (!user) return <Navigate to="/login" replace />;
   return children;
 }`,
-          explanation: "Waiting on `loading` is essential — otherwise on refresh we'd flash the login page for a split second before /me resolves.",
+          explanation: "Waiting on `loading` is essential — otherwise on refresh we'd flash the login page for a split second before /me resolves. The loading UI uses `min-h-screen flex items-center justify-center` — the standard Tailwind recipe for full-page centered content.",
         },
         {
           kind: "file",
           path: "client/src/pages/Signup.jsx",
           purpose: "Signup form. Calls context.signup then navigates to /dashboard.",
           when: "Any time.",
-          connects: "Uses AuthContext.",
+          connects: "Uses AuthContext and the Button component.",
           lang: "jsx",
           code: `import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Button from "../components/Button";
 
 export default function Signup() {
   const { signup } = useAuth();
@@ -635,33 +757,46 @@ export default function Signup() {
     }
   };
 
+  const input =
+    "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm " +
+    "focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500";
+
   return (
-    <form onSubmit={submit} style={{ maxWidth: 360, margin: "40px auto" }}>
-      <h2>Create an account</h2>
-      <input placeholder="Name" value={form.name}
-        onChange={e => setForm({ ...form, name: e.target.value })} />
-      <input placeholder="Email" type="email" value={form.email}
-        onChange={e => setForm({ ...form, email: e.target.value })} />
-      <input placeholder="Password (min 6)" type="password" value={form.password}
-        onChange={e => setForm({ ...form, password: e.target.value })} />
-      {err && <p style={{ color: "crimson" }}>{err}</p>}
-      <button type="submit">Sign up</button>
-      <p>Have an account? <Link to="/login">Log in</Link></p>
-    </form>
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+      <form
+        onSubmit={submit}
+        className="w-full max-w-sm bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-4"
+      >
+        <h2 className="text-2xl font-bold text-slate-900">Create an account</h2>
+        <input className={input} placeholder="Name" value={form.name}
+          onChange={e => setForm({ ...form, name: e.target.value })} />
+        <input className={input} placeholder="Email" type="email" value={form.email}
+          onChange={e => setForm({ ...form, email: e.target.value })} />
+        <input className={input} placeholder="Password (min 6)" type="password" value={form.password}
+          onChange={e => setForm({ ...form, password: e.target.value })} />
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <Button type="submit" className="w-full">Sign up</Button>
+        <p className="text-sm text-slate-600 text-center">
+          Have an account?{" "}
+          <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-700">Log in</Link>
+        </p>
+      </form>
+    </div>
   );
 }`,
-          explanation: "We keep a single `form` state object rather than three useStates — less code, same result. Error messages come from the server so users see the real reason (e.g. 'Email already in use').",
+          explanation: "We store the repeated input classes in a `const input` string so all three inputs stay in sync — that's the Tailwind way to DRY up markup without leaving your component. Notice `focus:ring-2 focus:ring-indigo-500` — that's the accessible focus ring you get for free.",
         },
         {
           kind: "file",
           path: "client/src/pages/Login.jsx",
           purpose: "Login form.",
           when: "Any time.",
-          connects: "Uses AuthContext.",
+          connects: "Uses AuthContext and the Button component.",
           lang: "jsx",
           code: `import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Button from "../components/Button";
 
 export default function Login() {
   const { login } = useAuth();
@@ -679,20 +814,32 @@ export default function Login() {
     }
   };
 
+  const input =
+    "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm " +
+    "focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500";
+
   return (
-    <form onSubmit={submit} style={{ maxWidth: 360, margin: "40px auto" }}>
-      <h2>Welcome back</h2>
-      <input placeholder="Email" type="email" value={form.email}
-        onChange={e => setForm({ ...form, email: e.target.value })} />
-      <input placeholder="Password" type="password" value={form.password}
-        onChange={e => setForm({ ...form, password: e.target.value })} />
-      {err && <p style={{ color: "crimson" }}>{err}</p>}
-      <button type="submit">Log in</button>
-      <p>New here? <Link to="/signup">Create an account</Link></p>
-    </form>
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+      <form
+        onSubmit={submit}
+        className="w-full max-w-sm bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-4"
+      >
+        <h2 className="text-2xl font-bold text-slate-900">Welcome back</h2>
+        <input className={input} placeholder="Email" type="email" value={form.email}
+          onChange={e => setForm({ ...form, email: e.target.value })} />
+        <input className={input} placeholder="Password" type="password" value={form.password}
+          onChange={e => setForm({ ...form, password: e.target.value })} />
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <Button type="submit" className="w-full">Log in</Button>
+        <p className="text-sm text-slate-600 text-center">
+          New here?{" "}
+          <Link to="/signup" className="font-medium text-indigo-600 hover:text-indigo-700">Create an account</Link>
+        </p>
+      </form>
+    </div>
   );
 }`,
-          explanation: "This is almost a mirror of Signup — a good sign your API and Context are cleanly designed. If they weren't, this page would have to know about tokens, cookies, or HTTP.",
+          explanation: "Mirror image of Signup — a good sign your API and Context are cleanly designed. Because both pages share the same layout and input class string, they'll always look consistent.",
         },
         {
           kind: "file",
@@ -702,18 +849,36 @@ export default function Login() {
           connects: "Uses AuthContext.",
           lang: "jsx",
           code: `import { useAuth } from "../context/AuthContext";
+import Button from "../components/Button";
 
 export default function Dashboard() {
   const { user, logout } = useAuth();
   return (
-    <div style={{ maxWidth: 480, margin: "40px auto" }}>
-      <h2>Welcome, {user.name} 👋</h2>
-      <p>Email: {user.email}</p>
-      <button onClick={logout}>Log out</button>
+    <div className="min-h-screen bg-slate-50">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto max-w-4xl px-6 py-4 flex items-center justify-between">
+          <h1 className="text-lg font-semibold text-slate-900">MERN Auth</h1>
+          <Button onClick={logout} className="!bg-slate-900 hover:!bg-slate-800">
+            Log out
+          </Button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-4xl px-6 py-12">
+        <div className="rounded-2xl bg-white p-8 shadow-sm border border-slate-200">
+          <p className="text-sm uppercase tracking-widest text-indigo-600 font-semibold">
+            Signed in
+          </p>
+          <h2 className="mt-1 text-3xl font-bold text-slate-900">
+            Welcome, {user.name} 👋
+          </h2>
+          <p className="mt-2 text-slate-600">{user.email}</p>
+        </div>
+      </main>
     </div>
   );
 }`,
-          explanation: "Because ProtectedRoute has already checked user exists, we can safely read user.name without a null check.",
+          explanation: "The `mx-auto max-w-4xl px-6` pattern is Tailwind's canonical page-container recipe: centered, capped width, horizontal padding on small screens. The `!bg-slate-900` uses `!` to force override the Button's default indigo — handy for one-off variants without editing the Button component.",
         },
         {
           kind: "file",
@@ -748,13 +913,15 @@ export default function App() {
 }`,
           explanation: "AuthProvider wraps BrowserRouter so useAuth() works anywhere in the tree. The wildcard route sends any unknown URL to /dashboard, which ProtectedRoute then bounces to /login if needed — nice UX.",
         },
-        { kind: "command", shell: "cd client && npm run dev", explain: "Starts Vite on http://localhost:5173. Open it, sign up, log in, refresh — you should stay logged in." },
+        { kind: "command", shell: "cd client && npm run dev", explain: "Starts Vite on http://localhost:5173. Open it, sign up, log in, refresh — you should stay logged in, and every page should look clean and consistent." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Notice we never opened a .css file. Every visual decision — spacing, color, radius, focus ring — lives right next to the JSX that uses it. When you come back in three months to tweak the login page, you don't have to hunt through a stylesheet to find the right rule. This is why Tailwind wins in fast-moving teams." },
       ],
     },
 
+
     {
       id: "wrapup",
-      title: "11. You did it — recap, common errors, next steps",
+      title: "12. You did it — recap, common errors, next steps",
       kind: "wrapup",
       minutes: 10,
       summary: "Everything you built, common bugs, and what to add next.",
@@ -804,13 +971,14 @@ const mernChat: Course = {
     "Ship a real chat app: multiple rooms, live messages, typing indicators, and a persistent message history stored in MongoDB.",
   level: "Intermediate",
   hours: 10,
-  stack: ["MongoDB", "Express", "React", "Node.js", "Socket.IO", "JWT"],
+  stack: ["MongoDB", "Express", "React", "Node.js", "Socket.IO", "Tailwind CSS", "JWT"],
   outcomes: [
     "Set up Socket.IO on both server and client",
     "Authenticate socket connections with the same JWT used by the REST API",
     "Design a message model that scales past 10,000 messages per room",
     "Broadcast events to rooms, not to everyone",
     "Show typing indicators and online-user lists without polling",
+    "Reuse the Tailwind CSS setup from Course 1 to style the chat UI",
   ],
   chapters: [
     {
@@ -1081,10 +1249,12 @@ export const getSocket = (token) => {
 };`,
           explanation: "autoConnect: false lets us delay the connection until we have a token. The lazy singleton means one connection per browser tab, even if multiple components import it.",
         },
+        { kind: "callout", tone: "tip", title: "Reuse the Tailwind setup from Course 1", text: "Because we started from the finished MERN Auth project, Tailwind is already installed and configured. Every className below just works. If you skipped Course 1, follow Chapter 10 of it to install Tailwind before continuing." },
         { kind: "file", path: "client/src/pages/Rooms.jsx", purpose: "List existing rooms and let the user create one.", when: "Now.", connects: "Uses api (axios).", lang: "jsx",
           code: `import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
+import Button from "../components/Button";
 
 export default function Rooms() {
   const [rooms, setRooms] = useState([]);
@@ -1101,26 +1271,41 @@ export default function Rooms() {
   };
 
   return (
-    <div style={{ maxWidth: 480, margin: "40px auto" }}>
-      <h2>Rooms</h2>
-      <form onSubmit={create}>
-        <input placeholder="new room name" value={name} onChange={e => setName(e.target.value)} />
-        <button>Create</button>
-      </form>
-      <ul>
-        {rooms.map(r => (
-          <li key={r._id}><Link to={\`/rooms/\${r._id}\`}>#{r.name}</Link></li>
-        ))}
-      </ul>
+    <div className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-2xl px-6 py-10">
+        <h2 className="text-3xl font-bold text-slate-900 mb-6">Rooms</h2>
+        <form onSubmit={create} className="flex gap-2 mb-8">
+          <input
+            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="new room name"
+            value={name}
+            onChange={e => setName(e.target.value)}
+          />
+          <Button type="submit">Create</Button>
+        </form>
+        <ul className="divide-y divide-slate-200 rounded-2xl bg-white border border-slate-200 shadow-sm">
+          {rooms.map(r => (
+            <li key={r._id}>
+              <Link
+                to={\`/rooms/\${r._id}\`}
+                className="block px-5 py-4 text-slate-800 hover:bg-slate-50 transition"
+              >
+                <span className="text-indigo-600 font-semibold">#</span>{r.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
-}` , explanation: "Nothing surprising — this is just a REST-backed list. The magic starts in the next file."},
+}` , explanation: "Every visual choice — the card list with dividers, the hover state, the rounded pill on the create button — is a Tailwind utility. `divide-y divide-slate-200` is a slick shortcut that adds a bottom border to every child except the last."},
         { kind: "file", path: "client/src/pages/ChatRoom.jsx", purpose: "The real chat UI. Connects the socket, joins the room, renders live messages.", when: "Now.", connects: "Uses socket.js and api.js.", lang: "jsx",
           code: `import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import api from "../api/axios";
 import { getSocket } from "../socket";
 import { useAuth } from "../context/AuthContext";
+import Button from "../components/Button";
 
 export default function ChatRoom() {
   const { id } = useParams();
@@ -1131,12 +1316,8 @@ export default function ChatRoom() {
   const bottomRef = useRef(null);
 
   useEffect(() => {
-    // Load history via REST.
     api.get(\`/chat/rooms/\${id}/messages\`).then(({ data }) => setMessages(data.messages));
 
-    // Grab the token from our axios cookie flow by asking /me? We already have user.
-    // For this demo we read the token from a cookie by asking /auth/me.
-    // Simpler: pass the token through login response and stash in localStorage.
     const token = localStorage.getItem("token");
     const socket = getSocket(token);
     if (!socket.connected) socket.connect();
@@ -1169,31 +1350,59 @@ export default function ChatRoom() {
   };
 
   return (
-    <div style={{ maxWidth: 640, margin: "20px auto" }}>
-      <div style={{ height: 400, overflow: "auto", border: "1px solid #ddd", padding: 12 }}>
-        {messages.map(m => (
-          <div key={m._id}><b>{m.userName}:</b> {m.text}</div>
-        ))}
-        <div ref={bottomRef} />
+    <div className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-3xl px-4 py-6">
+        <div className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+          <div className="h-[420px] overflow-auto p-5 space-y-3 bg-slate-50/50">
+            {messages.map(m => {
+              const mine = m.userId === user?.id;
+              return (
+                <div key={m._id} className={\`flex \${mine ? "justify-end" : "justify-start"}\`}>
+                  <div
+                    className={
+                      "max-w-[75%] rounded-2xl px-4 py-2 text-sm shadow-sm " +
+                      (mine
+                        ? "bg-indigo-600 text-white rounded-br-sm"
+                        : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm")
+                    }
+                  >
+                    {!mine && (
+                      <p className="text-xs font-semibold text-indigo-600 mb-0.5">{m.userName}</p>
+                    )}
+                    {m.text}
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={bottomRef} />
+          </div>
+
+          {typing.length > 0 && (
+            <p className="px-5 py-2 text-xs italic text-slate-500 border-t border-slate-100">
+              {typing.map(t => t.name).join(", ")} typing…
+            </p>
+          )}
+
+          <form onSubmit={send} className="flex gap-2 border-t border-slate-200 p-3 bg-white">
+            <input
+              className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Type a message…"
+              value={text}
+              onChange={e => {
+                setText(e.target.value);
+                getSocket().emit("typing", { roomId: id, isTyping: e.target.value.length > 0 });
+              }}
+            />
+            <Button type="submit">Send</Button>
+          </form>
+        </div>
       </div>
-      {typing.length > 0 && (
-        <p style={{ fontStyle: "italic" }}>
-          {typing.map(t => t.name).join(", ")} typing…
-        </p>
-      )}
-      <form onSubmit={send}>
-        <input value={text} onChange={e => {
-          setText(e.target.value);
-          getSocket().emit("typing", { roomId: id, isTyping: e.target.value.length > 0 });
-        }} />
-        <button>Send</button>
-      </form>
     </div>
   );
 }`,
-          explanation: "History via REST + realtime via socket is the standard chat pattern. The cleanup in useEffect's return prevents duplicate listeners when navigating rooms — miss it and every room switch doubles the messages you see.",
-        },
+          explanation: "Same chat logic, real chat-app polish. `justify-end` / `justify-start` puts your own messages on the right and others on the left — the universal chat UX. Notice the class-string composition with `+` — this is the standard pattern when you need a class to depend on state."},
         { kind: "callout", tone: "tip", title: "Token access", text: "For this course we store the JWT in localStorage after login (adjust your AuthContext to setItem it) so the socket can read it. In production you'd also send the cookie or use a short-lived socket token endpoint." },
+
       ],
     },
     {
@@ -1244,13 +1453,13 @@ const aiChatbot: Course = {
     "Build a ChatGPT-style app: streaming responses, per-user conversation history, and a clean architecture that swaps AI providers with a single line.",
   level: "Intermediate",
   hours: 9,
-  stack: ["MongoDB", "Express", "React", "Node.js", "AI SDK", "Server-Sent Events"],
+  stack: ["MongoDB", "Express", "React", "Node.js", "AI SDK", "Tailwind CSS", "Server-Sent Events"],
   outcomes: [
     "Call an AI provider from a Node backend without leaking API keys",
     "Stream tokens back to the browser as they're generated",
     "Persist multi-turn conversations per user",
     "Design a provider-agnostic AI service you can swap in one line",
-    "Ship a UI that feels as smooth as ChatGPT",
+    "Ship a ChatGPT-style UI styled with Tailwind CSS from Course 1",
   ],
   chapters: [
     {
@@ -1539,28 +1748,72 @@ export default function Chat() {
     [current?.messages]);
 
   return (
-    <div style={{ display: "flex", height: "100vh" }}>
-      <aside style={{ width: 240, borderRight: "1px solid #ddd", padding: 12 }}>
-        <button onClick={newChat}>+ New chat</button>
-        {convos.map(c => (
-          <div key={c._id} style={{ padding: 6, cursor: "pointer" }}
-            onClick={() => openConvo(c._id)}>{c.title}</div>
-        ))}
-      </aside>
-      <main style={{ flex: 1, padding: 20, display: "flex", flexDirection: "column" }}>
-        <div style={{ flex: 1, overflow: "auto" }}>
-          {(current?.messages || []).map((m, i) => (
-            <div key={i} style={{ margin: "12px 0" }}>
-              <b>{m.role === "user" ? "You" : "AI"}:</b> {m.content}
+    <div className="flex h-screen bg-slate-50">
+      <aside className="w-64 border-r border-slate-200 bg-white p-4 flex flex-col gap-3">
+        <button
+          onClick={newChat}
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 transition"
+        >
+          + New chat
+        </button>
+        <div className="flex-1 overflow-auto -mx-2">
+          {convos.map(c => (
+            <div
+              key={c._id}
+              onClick={() => openConvo(c._id)}
+              className={
+                "px-3 py-2 mx-2 rounded-lg text-sm cursor-pointer truncate transition " +
+                (current?.id === c._id
+                  ? "bg-indigo-50 text-indigo-700 font-medium"
+                  : "text-slate-700 hover:bg-slate-100")
+              }
+            >
+              {c.title}
             </div>
           ))}
-          <div ref={bottomRef} />
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <input style={{ flex: 1 }} value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => e.key === "Enter" && send()} />
-          <button onClick={send} disabled={busy}>{busy ? "…" : "Send"}</button>
+      </aside>
+
+      <main className="flex-1 flex flex-col">
+        <div className="flex-1 overflow-auto px-6 py-6">
+          <div className="mx-auto max-w-3xl space-y-5">
+            {(current?.messages || []).map((m, i) => (
+              <div key={i} className={\`flex \${m.role === "user" ? "justify-end" : "justify-start"}\`}>
+                <div
+                  className={
+                    "max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm " +
+                    (m.role === "user"
+                      ? "bg-indigo-600 text-white"
+                      : "bg-white border border-slate-200 text-slate-800")
+                  }
+                >
+                  <p className="text-xs font-semibold mb-1 opacity-70">
+                    {m.role === "user" ? "You" : "AI"}
+                  </p>
+                  <div className="whitespace-pre-wrap">{m.content}</div>
+                </div>
+              </div>
+            ))}
+            <div ref={bottomRef} />
+          </div>
+        </div>
+        <div className="border-t border-slate-200 bg-white p-4">
+          <div className="mx-auto max-w-3xl flex gap-2">
+            <input
+              className="flex-1 rounded-lg border border-slate-300 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Ask anything…"
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && send()}
+            />
+            <button
+              onClick={send}
+              disabled={busy}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
+            >
+              {busy ? "…" : "Send"}
+            </button>
+          </div>
         </div>
       </main>
     </div>
