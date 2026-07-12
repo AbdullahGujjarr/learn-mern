@@ -47,16 +47,17 @@ const mernAuth: Course = {
   slug: "mern-auth",
   title: "Production-Ready MERN Authentication",
   tagline:
-    "Build a real signup / login / protected-route system from scratch with MongoDB, Express, React, and Node.js — the same architecture used in production apps.",
+    "Build a real signup / login / protected-route system from scratch with MongoDB, Express, React, Node.js — and style every page the modern way with Tailwind CSS.",
   level: "Beginner",
-  hours: 8,
-  stack: ["MongoDB", "Express", "React", "Node.js", "JWT", "bcrypt"],
+  hours: 9,
+  stack: ["MongoDB", "Express", "React", "Node.js", "Tailwind CSS", "JWT", "bcrypt"],
   outcomes: [
     "Set up a full-stack MERN project the way senior devs do",
     "Design a secure user model with hashed passwords",
     "Issue and verify JSON Web Tokens on the server",
     "Protect API routes with middleware",
     "Store the session on the client and gate protected pages in React",
+    "Install and use Tailwind CSS to style a real React app with utility classes",
   ],
   chapters: [
     {
