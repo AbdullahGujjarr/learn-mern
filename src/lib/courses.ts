@@ -1249,10 +1249,12 @@ export const getSocket = (token) => {
 };`,
           explanation: "autoConnect: false lets us delay the connection until we have a token. The lazy singleton means one connection per browser tab, even if multiple components import it.",
         },
+        { kind: "callout", tone: "tip", title: "Reuse the Tailwind setup from Course 1", text: "Because we started from the finished MERN Auth project, Tailwind is already installed and configured. Every className below just works. If you skipped Course 1, follow Chapter 10 of it to install Tailwind before continuing." },
         { kind: "file", path: "client/src/pages/Rooms.jsx", purpose: "List existing rooms and let the user create one.", when: "Now.", connects: "Uses api (axios).", lang: "jsx",
           code: `import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
+import Button from "../components/Button";
 
 export default function Rooms() {
   const [rooms, setRooms] = useState([]);
@@ -1269,26 +1271,41 @@ export default function Rooms() {
   };
 
   return (
-    <div style={{ maxWidth: 480, margin: "40px auto" }}>
-      <h2>Rooms</h2>
-      <form onSubmit={create}>
-        <input placeholder="new room name" value={name} onChange={e => setName(e.target.value)} />
-        <button>Create</button>
-      </form>
-      <ul>
-        {rooms.map(r => (
-          <li key={r._id}><Link to={\`/rooms/\${r._id}\`}>#{r.name}</Link></li>
-        ))}
-      </ul>
+    <div className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-2xl px-6 py-10">
+        <h2 className="text-3xl font-bold text-slate-900 mb-6">Rooms</h2>
+        <form onSubmit={create} className="flex gap-2 mb-8">
+          <input
+            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="new room name"
+            value={name}
+            onChange={e => setName(e.target.value)}
+          />
+          <Button type="submit">Create</Button>
+        </form>
+        <ul className="divide-y divide-slate-200 rounded-2xl bg-white border border-slate-200 shadow-sm">
+          {rooms.map(r => (
+            <li key={r._id}>
+              <Link
+                to={\`/rooms/\${r._id}\`}
+                className="block px-5 py-4 text-slate-800 hover:bg-slate-50 transition"
+              >
+                <span className="text-indigo-600 font-semibold">#</span>{r.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
-}` , explanation: "Nothing surprising — this is just a REST-backed list. The magic starts in the next file."},
+}` , explanation: "Every visual choice — the card list with dividers, the hover state, the rounded pill on the create button — is a Tailwind utility. `divide-y divide-slate-200` is a slick shortcut that adds a bottom border to every child except the last."},
         { kind: "file", path: "client/src/pages/ChatRoom.jsx", purpose: "The real chat UI. Connects the socket, joins the room, renders live messages.", when: "Now.", connects: "Uses socket.js and api.js.", lang: "jsx",
           code: `import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import api from "../api/axios";
 import { getSocket } from "../socket";
 import { useAuth } from "../context/AuthContext";
+import Button from "../components/Button";
 
 export default function ChatRoom() {
   const { id } = useParams();
@@ -1299,12 +1316,8 @@ export default function ChatRoom() {
   const bottomRef = useRef(null);
 
   useEffect(() => {
-    // Load history via REST.
     api.get(\`/chat/rooms/\${id}/messages\`).then(({ data }) => setMessages(data.messages));
 
-    // Grab the token from our axios cookie flow by asking /me? We already have user.
-    // For this demo we read the token from a cookie by asking /auth/me.
-    // Simpler: pass the token through login response and stash in localStorage.
     const token = localStorage.getItem("token");
     const socket = getSocket(token);
     if (!socket.connected) socket.connect();
@@ -1337,31 +1350,59 @@ export default function ChatRoom() {
   };
 
   return (
-    <div style={{ maxWidth: 640, margin: "20px auto" }}>
-      <div style={{ height: 400, overflow: "auto", border: "1px solid #ddd", padding: 12 }}>
-        {messages.map(m => (
-          <div key={m._id}><b>{m.userName}:</b> {m.text}</div>
-        ))}
-        <div ref={bottomRef} />
+    <div className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-3xl px-4 py-6">
+        <div className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+          <div className="h-[420px] overflow-auto p-5 space-y-3 bg-slate-50/50">
+            {messages.map(m => {
+              const mine = m.userId === user?.id;
+              return (
+                <div key={m._id} className={\`flex \${mine ? "justify-end" : "justify-start"}\`}>
+                  <div
+                    className={
+                      "max-w-[75%] rounded-2xl px-4 py-2 text-sm shadow-sm " +
+                      (mine
+                        ? "bg-indigo-600 text-white rounded-br-sm"
+                        : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm")
+                    }
+                  >
+                    {!mine && (
+                      <p className="text-xs font-semibold text-indigo-600 mb-0.5">{m.userName}</p>
+                    )}
+                    {m.text}
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={bottomRef} />
+          </div>
+
+          {typing.length > 0 && (
+            <p className="px-5 py-2 text-xs italic text-slate-500 border-t border-slate-100">
+              {typing.map(t => t.name).join(", ")} typing…
+            </p>
+          )}
+
+          <form onSubmit={send} className="flex gap-2 border-t border-slate-200 p-3 bg-white">
+            <input
+              className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Type a message…"
+              value={text}
+              onChange={e => {
+                setText(e.target.value);
+                getSocket().emit("typing", { roomId: id, isTyping: e.target.value.length > 0 });
+              }}
+            />
+            <Button type="submit">Send</Button>
+          </form>
+        </div>
       </div>
-      {typing.length > 0 && (
-        <p style={{ fontStyle: "italic" }}>
-          {typing.map(t => t.name).join(", ")} typing…
-        </p>
-      )}
-      <form onSubmit={send}>
-        <input value={text} onChange={e => {
-          setText(e.target.value);
-          getSocket().emit("typing", { roomId: id, isTyping: e.target.value.length > 0 });
-        }} />
-        <button>Send</button>
-      </form>
     </div>
   );
 }`,
-          explanation: "History via REST + realtime via socket is the standard chat pattern. The cleanup in useEffect's return prevents duplicate listeners when navigating rooms — miss it and every room switch doubles the messages you see.",
-        },
+          explanation: "Same chat logic, real chat-app polish. `justify-end` / `justify-start` puts your own messages on the right and others on the left — the universal chat UX. Notice the class-string composition with `+` — this is the standard pattern when you need a class to depend on state."},
         { kind: "callout", tone: "tip", title: "Token access", text: "For this course we store the JWT in localStorage after login (adjust your AuthContext to setItem it) so the socket can read it. In production you'd also send the cookie or use a short-lived socket token endpoint." },
+
       ],
     },
     {
