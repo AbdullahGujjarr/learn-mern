@@ -973,12 +973,13 @@ const mernChat: Course = {
   hours: 10,
   stack: ["MongoDB", "Express", "React", "Node.js", "Socket.IO", "Tailwind CSS", "JWT"],
   outcomes: [
+    "Build the full MERN + Tailwind base from scratch — no copying from Course 1",
     "Set up Socket.IO on both server and client",
     "Authenticate socket connections with the same JWT used by the REST API",
     "Design a message model that scales past 10,000 messages per room",
     "Broadcast events to rooms, not to everyone",
     "Show typing indicators and online-user lists without polling",
-    "Reuse the Tailwind CSS setup from Course 1 to style the chat UI",
+    "Style the whole chat UI with Tailwind CSS",
   ],
   chapters: [
     {
