@@ -1262,7 +1262,7 @@ export function AuthProvider({ children }) {
     },
     {
       id: "structure",
-      title: "4. Folder additions",
+      title: "7. Folder additions",
       kind: "structure",
       minutes: 8,
       summary: "New folders for message model, message routes, and socket handlers.",
@@ -1292,7 +1292,7 @@ client/src/
     },
     {
       id: "models",
-      title: "5. Room and Message models",
+      title: "8. Room and Message models",
       kind: "build",
       minutes: 15,
       summary: "Design the two new collections that back the chat.",
@@ -1337,7 +1337,7 @@ export default mongoose.model("Message", messageSchema);`,
     },
     {
       id: "rest-history",
-      title: "6. REST route — load message history",
+      title: "9. REST route — load message history",
       kind: "build",
       minutes: 15,
       summary: "GET /api/chat/rooms and GET /api/chat/rooms/:id/messages so a new tab can catch up.",
@@ -1391,7 +1391,7 @@ export default router;`,
     },
     {
       id: "socket-server",
-      title: "7. Socket server — authenticated realtime",
+      title: "10. Socket server — authenticated realtime",
       kind: "build",
       minutes: 25,
       summary: "Attach Socket.IO to the HTTP server, verify JWT on connection, handle join/message/typing.",
@@ -1465,7 +1465,7 @@ httpServer.listen(PORT, () => console.log(\`🚀 Server on http://localhost:\${P
     },
     {
       id: "client-socket",
-      title: "8. Client — shared socket + chat UI",
+      title: "11. Client — shared socket + chat UI",
       kind: "build",
       minutes: 30,
       summary: "One socket connection for the whole app, a room list page, and a chat room page.",
@@ -1643,7 +1643,7 @@ export default function ChatRoom() {
     },
     {
       id: "wrapup",
-      title: "9. Wrap-up",
+      title: "12. Wrap-up",
       kind: "wrapup",
       minutes: 8,
       summary: "Test with two browsers, common issues, what to add next.",
@@ -1975,7 +1975,7 @@ export function AuthProvider({ children }) {
     },
     {
       id: "structure",
-      title: "4. Folder additions",
+      title: "7. Folder additions",
       kind: "structure",
       minutes: 6,
       summary: "New model, controller, service, and page.",
@@ -1997,7 +1997,7 @@ client/src/pages/
     },
     {
       id: "env-model",
-      title: "5. .env, Conversation model, and the AI service",
+      title: "8. .env, Conversation model, and the AI service",
       kind: "build",
       minutes: 25,
       summary: "Configure secrets, define how a conversation is stored, wrap the AI call.",
@@ -2054,7 +2054,7 @@ export async function* streamCompletion(messages) {
     },
     {
       id: "streaming-controller",
-      title: "6. Controller — SSE streaming endpoint",
+      title: "9. Controller — SSE streaming endpoint",
       kind: "build",
       minutes: 25,
       summary: "Return AI responses to the browser as they arrive using Server-Sent Events.",
@@ -2135,7 +2135,7 @@ export default router;`,
     },
     {
       id: "client-chat",
-      title: "7. Client — streaming chat UI",
+      title: "10. Client — streaming chat UI",
       kind: "build",
       minutes: 30,
       summary: "Sidebar of conversations + a chat pane that renders tokens as they arrive.",
@@ -2292,7 +2292,7 @@ export default function Chat() {
     },
     {
       id: "wrapup",
-      title: "8. Wrap-up",
+      title: "11. Wrap-up",
       kind: "wrapup",
       minutes: 8,
       summary: "Test, common issues, next steps.",
