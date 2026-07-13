@@ -6,7 +6,7 @@ import { ArrowRight, Code2, Compass, GraduationCap, Sparkles, Terminal, Wrench }
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "BuilderPath — Learn to code by building complete real-world projects" },
+      { title: "mern— Learn to code by building complete real-world projects" },
       { name: "description", content: "Interactive tutorials that guide you file-by-file through building production-ready MERN, chat, and AI apps in your own editor." },
     ],
   }),
