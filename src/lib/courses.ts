@@ -989,7 +989,7 @@ const mernChat: Course = {
       minutes: 8,
       summary: "What you'll build and why WebSockets beat polling.",
       blocks: [
-        { kind: "prose", text: "In this course you'll build a real-time chat with rooms, live message updates, typing indicators, and a scrollable history. It reuses the auth system from Course 1 — if you haven't done that one yet, do it first." },
+        { kind: "prose", text: "In this course you'll build a real-time chat with rooms, live message updates, typing indicators, and a scrollable history. We rebuild the entire MERN + Tailwind base from scratch — even if you did Course 1, do it again here. Repetition is how the setup becomes muscle memory." },
         { kind: "heading", text: "What you'll build" },
         { kind: "list", items: [
           "Create and join chat rooms",
@@ -999,29 +999,264 @@ const mernChat: Course = {
           "Message history persists in MongoDB — reloading the page keeps the conversation",
         ]},
         { kind: "callout", tone: "why", title: "Why WebSockets (Socket.IO) and not just HTTP polling?", text: "Polling means the browser asks 'anything new?' every second. That's wasted bandwidth and CPU, and messages arrive up to a second late. A WebSocket is one long-lived connection the server can push through — instant, cheap, and used by every serious chat product (Slack, Discord, WhatsApp Web)." },
+        { kind: "callout", tone: "note", title: "We build from scratch on purpose", text: "You will re-run `npm init`, re-install Express, re-scaffold Vite, re-install Tailwind. Real developers do this dozens of times per year. Doing it fresh trains your fingers and reveals the shape of a project instead of hiding it behind a copy-paste." },
       ],
     },
     {
       id: "requirements",
-      title: "2. Requirements",
+      title: "2. Requirements — the same tools every real dev uses",
       kind: "setup",
       minutes: 10,
-      summary: "You need the same tools as Course 1, plus the finished MERN Auth codebase.",
+      summary: "Node, MongoDB, VS Code, git — verified from the terminal.",
       blocks: [
-        { kind: "prose", text: "This course assumes you have Node 18+, MongoDB running, VS Code, and the finished mern-auth project from Course 1. If you don't, copy that project into a new folder called mern-chat and continue there." },
-        { kind: "command", shell: "cp -r mern-auth mern-chat && cd mern-chat", explain: "Duplicates your MERN Auth project as the starting point." },
-        { kind: "callout", tone: "tip", title: "Fresh git history", text: "Delete the .git folder inside mern-chat and run git init again if you want a clean history for this new project." },
+        { kind: "prose", text: "Before we write a line of code, make sure the tools are installed. This is exactly what you'd do on day one at a new job." },
+        { kind: "list", items: [
+          "Node.js 18 or newer — nodejs.org (LTS)",
+          "MongoDB Community 6+ locally, or a free MongoDB Atlas cluster",
+          "VS Code — code.visualstudio.com",
+          "git — git-scm.com",
+        ]},
+        { kind: "command", shell: "node -v && npm -v && git --version", explain: "Verify all three are on your PATH. If any of them errors, install it before continuing." },
+        { kind: "callout", tone: "tip", title: "MongoDB Atlas is easier", text: "If installing MongoDB locally is painful, create a free cluster at mongodb.com/atlas. Your MONGO_URI will look like mongodb+srv://user:pass@cluster.mongodb.net/mern-chat." },
+      ],
+    },
+    {
+      id: "create-project",
+      title: "3. Create the project from scratch",
+      kind: "setup",
+      minutes: 12,
+      summary: "New folder, git init, client + server workspaces — exactly like a real repo.",
+      blocks: [
+        { kind: "prose", text: "We create a top-level mern-chat folder, then two children: server (Express API) and client (React app). Each has its own package.json. This mirrors how nearly every production MERN repo is laid out." },
+        { kind: "command", shell: "mkdir mern-chat && cd mern-chat && git init", explain: "Create the project folder and initialize a git repo." },
+        { kind: "command", shell: "mkdir server client", explain: "Two workspaces: server for the API, client for the React app." },
+        { kind: "command", shell: "cd server && npm init -y", explain: "Creates server/package.json with defaults. -y accepts all prompts." },
+        { kind: "command", shell: "npm install express mongoose cors dotenv bcryptjs jsonwebtoken", explain: "The base of a MERN API: HTTP framework, DB driver, CORS, env loading, password hashing, JWT." },
+        { kind: "command", shell: "npm install -D nodemon", explain: "Restarts the server automatically when files change. Dev-only." },
+        { kind: "file", path: "server/package.json (add \"type\" and scripts)", purpose: "Enable ES modules and add a dev command.", when: "Now.", connects: "npm run dev boots the API with hot-reload.", lang: "json",
+          code: `{
+  "name": "server",
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js"
+  }
+}`,
+          explanation: "\"type\": \"module\" lets us use import/export instead of require. Every modern Node backend uses ESM.",
+        },
+        { kind: "command", shell: "cd .. && npm create vite@latest client -- --template react", explain: "Scaffold a fresh React app inside client/. Choose the React + JavaScript template." },
+        { kind: "command", shell: "cd client && npm install", explain: "Install React's default dependencies." },
+        { kind: "command", shell: "npm install axios react-router-dom socket.io-client", explain: "axios for HTTP, react-router-dom for pages, socket.io-client for live chat." },
+        { kind: "command", shell: "cd ../server && npm install socket.io", explain: "The server-side WebSocket library." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Two package.jsons means the client and server can be deployed independently later (Vercel + Render, or Netlify + Railway). It's also how monorepo tools like Turborepo expect projects to be shaped." },
+      ],
+    },
+    {
+      id: "base-auth",
+      title: "4. Rebuild the auth base (server.js + User model + JWT)",
+      kind: "build",
+      minutes: 20,
+      summary: "A minimal Express + Mongo + JWT auth so the chat has real users.",
+      blocks: [
+        { kind: "prose", text: "Chat needs users, so we rebuild a lean signup/login. Even if you saw this in Course 1, type it again — no copy-paste. This is where speed comes from." },
+        { kind: "file", path: "server/.env", purpose: "Local secrets — never committed.", when: "Now.", connects: "Loaded by dotenv in server.js.", lang: "dotenv",
+          code: `PORT=4000
+MONGO_URI=mongodb://127.0.0.1:27017/mern-chat
+JWT_SECRET=change-me-to-a-long-random-string
+CLIENT_URL=http://localhost:5173`,
+          explanation: "The chat course uses its own DB name (mern-chat) so it doesn't clash with any old data.",
+        },
+        { kind: "file", path: "server/.gitignore", purpose: "Never commit secrets or node_modules.", when: "Now.", connects: "git ignores these paths.", lang: "text",
+          code: `node_modules\n.env`,
+          explanation: "The single most common security incident on GitHub is a leaked .env. Add it before your first commit.",
+        },
+        { kind: "file", path: "server/config/db.js", purpose: "Connects Mongoose to MongoDB.", when: "Now.", connects: "Imported by server.js at boot.", lang: "javascript",
+          code: `import mongoose from "mongoose";
+
+export const connectDB = async () => {
+  await mongoose.connect(process.env.MONGO_URI);
+  console.log("MongoDB connected");
+};`,
+          explanation: "Keeping DB wiring in its own file means server.js stays boring, which is exactly what a boot file should be.",
+        },
+        { kind: "file", path: "server/models/User.js", purpose: "User schema + automatic password hashing.", when: "Now.", connects: "Imported by the auth controller.", lang: "javascript",
+          code: `import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
+
+const userSchema = new mongoose.Schema({
+  name:     { type: String, required: true },
+  email:    { type: String, required: true, unique: true, lowercase: true, trim: true },
+  password: { type: String, required: true, minlength: 6 },
+}, { timestamps: true });
+
+userSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) return next();
+  this.password = await bcrypt.hash(this.password, 10);
+  next();
+});
+
+userSchema.methods.compare = function (raw) {
+  return bcrypt.compare(raw, this.password);
+};
+
+export default mongoose.model("User", userSchema);`,
+          explanation: "Hashing in a pre-save hook means no code path can ever accidentally save a plain-text password.",
+        },
+        { kind: "file", path: "server/middleware/auth.js", purpose: "Verifies the JWT on protected routes.", when: "Now.", connects: "Used by chat routes and the socket layer.", lang: "javascript",
+          code: `import jwt from "jsonwebtoken";
+
+export const requireAuth = (req, res, next) => {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!token) return res.status(401).json({ error: "No token" });
+  try {
+    req.userId = jwt.verify(token, process.env.JWT_SECRET).id;
+    next();
+  } catch {
+    res.status(401).json({ error: "Invalid token" });
+  }
+};`,
+          explanation: "One tiny middleware. Any route that adds requireAuth is now protected — no per-route boilerplate.",
+        },
+        { kind: "file", path: "server/controllers/authController.js", purpose: "Signup, login, and 'who am I'.", when: "Now.", connects: "Wired by routes/authRoutes.js.", lang: "javascript",
+          code: `import User from "../models/User.js";
+import jwt from "jsonwebtoken";
+
+const sign = (id) => jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+
+export const signup = async (req, res) => {
+  const { name, email, password } = req.body;
+  if (await User.findOne({ email })) return res.status(409).json({ error: "Email in use" });
+  const user = await User.create({ name, email, password });
+  res.status(201).json({ token: sign(user._id), user: { id: user._id, name: user.name, email: user.email } });
+};
+
+export const login = async (req, res) => {
+  const { email, password } = req.body;
+  const user = await User.findOne({ email });
+  if (!user || !(await user.compare(password))) return res.status(401).json({ error: "Bad credentials" });
+  res.json({ token: sign(user._id), user: { id: user._id, name: user.name, email: user.email } });
+};
+
+export const me = async (req, res) => {
+  const user = await User.findById(req.userId).select("-password");
+  res.json({ user });
+};`,
+          explanation: "Three functions, one export each. Easy to test, easy to read.",
+        },
+        { kind: "file", path: "server/routes/authRoutes.js", purpose: "Maps HTTP paths to controllers.", when: "Now.", connects: "Mounted at /api/auth in server.js.", lang: "javascript",
+          code: `import { Router } from "express";
+import { signup, login, me } from "../controllers/authController.js";
+import { requireAuth } from "../middleware/auth.js";
+
+const r = Router();
+r.post("/signup", signup);
+r.post("/login", login);
+r.get("/me", requireAuth, me);
+export default r;`,
+          explanation: "Only /me is protected — you can't ask 'who am I' without a token.",
+        },
+        { kind: "file", path: "server/server.js", purpose: "The boot file — Express + Mongo + Socket.IO all wired here.", when: "Now.", connects: "Started by `npm run dev`.", lang: "javascript",
+          code: `import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import http from "http";
+import { Server } from "socket.io";
+import { connectDB } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+
+const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use(express.json());
+app.use("/api/auth", authRoutes);
+
+const server = http.createServer(app);
+export const io = new Server(server, { cors: { origin: process.env.CLIENT_URL } });
+
+await connectDB();
+server.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`));`,
+          explanation: "We wrap Express in a raw HTTP server because Socket.IO attaches to the HTTP layer, not to Express itself.",
+        },
+        { kind: "command", shell: "npm run dev", explain: "From the server folder. You should see 'MongoDB connected' and 'API on :4000'." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "By rebuilding auth in every project you internalize the shape of a real backend: env → db → model → middleware → controller → route → server. Once this is muscle memory you can ship a new API in an afternoon." },
+      ],
+    },
+    {
+      id: "client-base",
+      title: "5. Rebuild the React + Tailwind client base",
+      kind: "build",
+      minutes: 25,
+      summary: "Vite React app, Tailwind installed, router + AuthContext + login/signup pages.",
+      blocks: [
+        { kind: "prose", text: "Now the frontend. Same drill: install Tailwind fresh, wire router, wire an AuthContext. No copying — type it." },
+        { kind: "command", shell: "cd ../client && npm install -D tailwindcss@3 postcss autoprefixer && npx tailwindcss init -p", explain: "Installs Tailwind + PostCSS and generates tailwind.config.js and postcss.config.js." },
+        { kind: "file", path: "client/tailwind.config.js", purpose: "Tell Tailwind which files to scan for class names.", when: "Now.", connects: "Read by the Vite build.", lang: "javascript",
+          code: `export default {
+  content: ["./index.html", "./src/**/*.{js,jsx}"],
+  theme: { extend: {} },
+  plugins: [],
+};`,
+          explanation: "If a class isn't in one of these files, Tailwind removes it. This is why the final CSS is tiny.",
+        },
+        { kind: "file", path: "client/src/index.css", purpose: "The Tailwind entry point.", when: "Now.", connects: "Imported once in main.jsx.", lang: "css",
+          code: `@tailwind base;\n@tailwind components;\n@tailwind utilities;`,
+          explanation: "Three lines. That's the whole Tailwind CSS file.",
+        },
+        { kind: "file", path: "client/src/lib/api.js", purpose: "Axios instance that always attaches the JWT.", when: "Now.", connects: "Used by every page that hits the API.", lang: "javascript",
+          code: `import axios from "axios";
+export const api = axios.create({ baseURL: "http://localhost:4000/api" });
+api.interceptors.request.use((cfg) => {
+  const token = localStorage.getItem("token");
+  if (token) cfg.headers.Authorization = \`Bearer \${token}\`;
+  return cfg;
+});`,
+          explanation: "One interceptor means no page ever has to remember to send the token by hand.",
+        },
+        { kind: "file", path: "client/src/context/AuthContext.jsx", purpose: "App-wide auth state.", when: "Now.", connects: "Wraps <App/> in main.jsx.", lang: "javascript",
+          code: `import { createContext, useContext, useEffect, useState } from "react";
+import { api } from "../lib/api";
+
+const Ctx = createContext(null);
+export const useAuth = () => useContext(Ctx);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return setLoading(false);
+    api.get("/auth/me").then((r) => setUser(r.data.user)).finally(() => setLoading(false));
+  }, []);
+
+  const login = async (email, password) => {
+    const { data } = await api.post("/auth/login", { email, password });
+    localStorage.setItem("token", data.token);
+    setUser(data.user);
+  };
+  const signup = async (name, email, password) => {
+    const { data } = await api.post("/auth/signup", { name, email, password });
+    localStorage.setItem("token", data.token);
+    setUser(data.user);
+  };
+  const logout = () => { localStorage.removeItem("token"); setUser(null); };
+
+  return <Ctx.Provider value={{ user, loading, login, signup, logout }}>{children}</Ctx.Provider>;
+}`,
+          explanation: "One provider, one hook. Any component can call useAuth() and get the current user.",
+        },
+        { kind: "callout", tone: "note", title: "Signup / Login pages", text: "Build two tiny pages — Signup.jsx and Login.jsx — with a form that calls signup()/login() from useAuth and then navigates to /rooms. Style them with Tailwind: max-w-sm, mx-auto, mt-16, space-y-4, rounded-xl bg-white p-6 shadow. If you want the full copy of these files, they mirror the ones in Course 1 chapter 11 — but type them yourself." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Every real project starts with 'get auth working, then build the interesting stuff.' By doing it fresh in every course, you'll never be blocked by 'how do I even start?' on a new idea." },
       ],
     },
     {
       id: "install",
-      title: "3. Install Socket.IO",
+      title: "6. Socket.IO — where the interesting part begins",
       kind: "setup",
-      minutes: 8,
-      summary: "Add the Socket.IO server and client libraries.",
+      minutes: 6,
+      summary: "The libraries are installed, now we plan the event flow.",
       blocks: [
-        { kind: "command", shell: "cd server && npm install socket.io", explain: "The server-side Socket.IO library." },
-        { kind: "command", shell: "cd ../client && npm install socket.io-client", explain: "The browser-side counterpart." },
+        { kind: "prose", text: "You already installed socket.io on the server and socket.io-client on the client. From here every chapter is chat-specific — no more setup." },
         { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Socket.IO isn't required — the browser has native WebSockets. But Socket.IO adds automatic reconnection, room support, and fallbacks to long-polling on networks that block WebSockets. For a chat app it saves days of infrastructure work." },
       ],
     },
