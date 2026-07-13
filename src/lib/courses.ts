@@ -1691,11 +1691,12 @@ const aiChatbot: Course = {
   hours: 9,
   stack: ["MongoDB", "Express", "React", "Node.js", "AI SDK", "Tailwind CSS", "Server-Sent Events"],
   outcomes: [
+    "Build the full MERN + Tailwind base from scratch — no reuse from earlier courses",
     "Call an AI provider from a Node backend without leaking API keys",
     "Stream tokens back to the browser as they're generated",
     "Persist multi-turn conversations per user",
     "Design a provider-agnostic AI service you can swap in one line",
-    "Ship a ChatGPT-style UI styled with Tailwind CSS from Course 1",
+    "Ship a ChatGPT-style UI styled fresh with Tailwind CSS",
   ],
   chapters: [
     {
@@ -1705,10 +1706,10 @@ const aiChatbot: Course = {
       minutes: 8,
       summary: "What an AI chatbot really is under the hood.",
       blocks: [
-        { kind: "prose", text: "You'll build a full ChatGPT-style app: sign up, start a conversation, watch the AI's answer stream in token by token, come back tomorrow and pick up where you left off." },
+        { kind: "prose", text: "You'll build a full ChatGPT-style app: sign up, start a conversation, watch the AI's answer stream in token by token, come back tomorrow and pick up where you left off. We rebuild everything from scratch — no copying from any earlier course. Repetition is what turns setup into a superpower." },
         { kind: "heading", text: "What you'll build" },
         { kind: "list", items: [
-          "Login / signup (reused from Course 1)",
+          "Login / signup built fresh in this project",
           "A sidebar of your past conversations",
           "A chat window with streaming AI responses",
           "Message history saved per user in MongoDB",
@@ -1719,28 +1720,257 @@ const aiChatbot: Course = {
     },
     {
       id: "requirements",
-      title: "2. Requirements",
+      title: "2. Requirements — tools + an AI API key",
       kind: "setup",
-      minutes: 8,
-      summary: "Tools + an AI API key.",
+      minutes: 10,
+      summary: "Node, MongoDB, VS Code, git, and one API key from an OpenAI-compatible provider.",
       blocks: [
-        { kind: "prose", text: "Same base tools as Course 1 (Node 18+, MongoDB, VS Code, git). Start from the finished MERN Auth codebase and copy it into a new folder called ai-chatbot." },
-        { kind: "heading", text: "You'll need an AI API key" },
         { kind: "list", items: [
-          "OpenAI: platform.openai.com → API keys",
-          "Or any OpenAI-compatible provider (Groq, Together, OpenRouter). We'll write the code so the base URL is swappable.",
+          "Node.js 18+ (nodejs.org)",
+          "MongoDB Community locally, or a free MongoDB Atlas cluster",
+          "VS Code, git",
         ]},
-        { kind: "callout", tone: "warning", title: "Never commit your key", text: "The key goes in server/.env, which is in .gitignore. If you ever paste it in a public place, revoke it immediately in the provider dashboard." },
+        { kind: "command", shell: "node -v && npm -v && git --version", explain: "Verify each tool is installed and on your PATH." },
+        { kind: "heading", text: "Get an AI API key" },
+        { kind: "list", items: [
+          "OpenAI: platform.openai.com → API keys (needs billing, but pennies for this course)",
+          "Free alternatives: Groq (console.groq.com), OpenRouter (openrouter.ai). Both are OpenAI-compatible — same SDK, just a different baseURL.",
+        ]},
+        { kind: "callout", tone: "warning", title: "Never commit your key", text: "The key lives in server/.env, which is in .gitignore. If it ever ends up in a public place, revoke it in the provider dashboard immediately." },
+      ],
+    },
+    {
+      id: "create-project",
+      title: "3. Create the project from scratch",
+      kind: "setup",
+      minutes: 12,
+      summary: "New folder, client + server workspaces, all dependencies installed.",
+      blocks: [
+        { kind: "command", shell: "mkdir ai-chatbot && cd ai-chatbot && git init", explain: "Fresh folder, fresh git history." },
+        { kind: "command", shell: "mkdir server client", explain: "Two workspaces — same shape as every MERN project." },
+        { kind: "command", shell: "cd server && npm init -y", explain: "Creates server/package.json." },
+        { kind: "command", shell: "npm install express mongoose cors dotenv bcryptjs jsonwebtoken openai", explain: "Base MERN API deps plus the OpenAI SDK (works with any OpenAI-compatible provider)." },
+        { kind: "command", shell: "npm install -D nodemon", explain: "Auto-restarts the API on file changes." },
+        { kind: "file", path: "server/package.json (add \"type\" and scripts)", purpose: "Enable ES modules and add a dev command.", when: "Now.", connects: "Used by npm run dev.", lang: "json",
+          code: `{
+  "name": "server",
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js"
+  }
+}`,
+          explanation: "\"type\": \"module\" unlocks import/export syntax.",
+        },
+        { kind: "command", shell: "cd .. && npm create vite@latest client -- --template react", explain: "Scaffold a fresh React app in client/." },
+        { kind: "command", shell: "cd client && npm install", explain: "Install React defaults." },
+        { kind: "command", shell: "npm install axios react-router-dom", explain: "HTTP client and router — same base as every React app you build." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Every course starts by shaping the repo the same way. When this becomes reflex, spinning up a new SaaS idea is a Friday afternoon, not a weekend project." },
+      ],
+    },
+    {
+      id: "base-auth",
+      title: "4. Rebuild the auth base (Express + Mongo + JWT)",
+      kind: "build",
+      minutes: 20,
+      summary: "A minimal signup/login so conversations can belong to a user.",
+      blocks: [
+        { kind: "prose", text: "The chatbot saves conversations per user, so we need auth. Rebuild it from scratch — no copying. Type it out; that's how it sticks." },
+        { kind: "file", path: "server/.env", purpose: "Local secrets.", when: "Now.", connects: "Loaded by dotenv in server.js.", lang: "dotenv",
+          code: `PORT=4000
+MONGO_URI=mongodb://127.0.0.1:27017/ai-chatbot
+JWT_SECRET=change-me-to-a-long-random-string
+CLIENT_URL=http://localhost:5173
+OPENAI_API_KEY=sk-...your-key...
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-4o-mini`,
+          explanation: "One env file for both auth and the AI provider. baseURL is here so you can point at Groq or OpenRouter later without touching code.",
+        },
+        { kind: "file", path: "server/.gitignore", purpose: "Keep secrets out of git.", when: "Now.", connects: "Git ignores these paths.", lang: "text",
+          code: `node_modules\n.env`,
+          explanation: "First file in every new repo.",
+        },
+        { kind: "file", path: "server/config/db.js", purpose: "MongoDB connection.", when: "Now.", connects: "Called from server.js.", lang: "javascript",
+          code: `import mongoose from "mongoose";
+
+export const connectDB = async () => {
+  await mongoose.connect(process.env.MONGO_URI);
+  console.log("MongoDB connected");
+};`,
+          explanation: "Same pattern every project — that's the point.",
+        },
+        { kind: "file", path: "server/models/User.js", purpose: "User schema with hashed passwords.", when: "Now.", connects: "Used by the auth controller.", lang: "javascript",
+          code: `import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
+
+const userSchema = new mongoose.Schema({
+  name:     { type: String, required: true },
+  email:    { type: String, required: true, unique: true, lowercase: true, trim: true },
+  password: { type: String, required: true, minlength: 6 },
+}, { timestamps: true });
+
+userSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) return next();
+  this.password = await bcrypt.hash(this.password, 10);
+  next();
+});
+
+userSchema.methods.compare = function (raw) {
+  return bcrypt.compare(raw, this.password);
+};
+
+export default mongoose.model("User", userSchema);`,
+          explanation: "Pre-save hashing means no controller can accidentally save a plain-text password.",
+        },
+        { kind: "file", path: "server/middleware/auth.js", purpose: "JWT check for protected routes.", when: "Now.", connects: "Used by every chat route.", lang: "javascript",
+          code: `import jwt from "jsonwebtoken";
+
+export const requireAuth = (req, res, next) => {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!token) return res.status(401).json({ error: "No token" });
+  try {
+    req.userId = jwt.verify(token, process.env.JWT_SECRET).id;
+    next();
+  } catch {
+    res.status(401).json({ error: "Invalid token" });
+  }
+};`,
+          explanation: "Attach to any route that must be logged-in-only.",
+        },
+        { kind: "file", path: "server/controllers/authController.js", purpose: "Signup, login, me.", when: "Now.", connects: "Wired in authRoutes.js.", lang: "javascript",
+          code: `import User from "../models/User.js";
+import jwt from "jsonwebtoken";
+
+const sign = (id) => jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+
+export const signup = async (req, res) => {
+  const { name, email, password } = req.body;
+  if (await User.findOne({ email })) return res.status(409).json({ error: "Email in use" });
+  const user = await User.create({ name, email, password });
+  res.status(201).json({ token: sign(user._id), user: { id: user._id, name: user.name, email: user.email } });
+};
+
+export const login = async (req, res) => {
+  const { email, password } = req.body;
+  const user = await User.findOne({ email });
+  if (!user || !(await user.compare(password))) return res.status(401).json({ error: "Bad credentials" });
+  res.json({ token: sign(user._id), user: { id: user._id, name: user.name, email: user.email } });
+};
+
+export const me = async (req, res) => {
+  const user = await User.findById(req.userId).select("-password");
+  res.json({ user });
+};`,
+          explanation: "Three tiny functions. Real apps grow from exactly this shape.",
+        },
+        { kind: "file", path: "server/routes/authRoutes.js", purpose: "Path → controller mapping.", when: "Now.", connects: "Mounted at /api/auth in server.js.", lang: "javascript",
+          code: `import { Router } from "express";
+import { signup, login, me } from "../controllers/authController.js";
+import { requireAuth } from "../middleware/auth.js";
+
+const r = Router();
+r.post("/signup", signup);
+r.post("/login", login);
+r.get("/me", requireAuth, me);
+export default r;`,
+          explanation: "Only /me is protected.",
+        },
+        { kind: "file", path: "server/server.js", purpose: "The boot file.", when: "Now.", connects: "Started by `npm run dev`.", lang: "javascript",
+          code: `import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import { connectDB } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+
+const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use(express.json({ limit: "1mb" }));
+app.use("/api/auth", authRoutes);
+
+await connectDB();
+app.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`));`,
+          explanation: "No Socket.IO here — this course streams over HTTP (Server-Sent Events) instead.",
+        },
+        { kind: "command", shell: "npm run dev", explain: "From server/. Confirm 'MongoDB connected' and 'API on :4000'." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Every backend you'll ever write starts with env → db → model → middleware → controller → route → server. When the pattern is muscle memory, you can focus on the interesting part (streaming AI, this time) instead of the plumbing." },
+      ],
+    },
+    {
+      id: "client-base",
+      title: "5. Rebuild the React + Tailwind client base",
+      kind: "build",
+      minutes: 20,
+      summary: "Fresh Vite React app, Tailwind installed, AuthContext, login/signup.",
+      blocks: [
+        { kind: "command", shell: "cd ../client && npm install -D tailwindcss@3 postcss autoprefixer && npx tailwindcss init -p", explain: "Installs Tailwind + PostCSS and generates the config files." },
+        { kind: "file", path: "client/tailwind.config.js", purpose: "Tell Tailwind which files to scan.", when: "Now.", connects: "Read by the Vite build.", lang: "javascript",
+          code: `export default {
+  content: ["./index.html", "./src/**/*.{js,jsx}"],
+  theme: { extend: {} },
+  plugins: [],
+};`,
+          explanation: "Any class not in these files is stripped from the final CSS.",
+        },
+        { kind: "file", path: "client/src/index.css", purpose: "Tailwind entry point.", when: "Now.", connects: "Imported once in main.jsx.", lang: "css",
+          code: `@tailwind base;\n@tailwind components;\n@tailwind utilities;`,
+          explanation: "Three directives — the entire stylesheet." },
+        { kind: "file", path: "client/src/lib/api.js", purpose: "Axios instance that always attaches the JWT.", when: "Now.", connects: "Used by every page.", lang: "javascript",
+          code: `import axios from "axios";
+export const api = axios.create({ baseURL: "http://localhost:4000/api" });
+api.interceptors.request.use((cfg) => {
+  const token = localStorage.getItem("token");
+  if (token) cfg.headers.Authorization = \`Bearer \${token}\`;
+  return cfg;
+});`,
+          explanation: "Interceptor + localStorage = zero-boilerplate auth on the frontend.",
+        },
+        { kind: "file", path: "client/src/context/AuthContext.jsx", purpose: "App-wide auth state.", when: "Now.", connects: "Wraps <App/> in main.jsx.", lang: "javascript",
+          code: `import { createContext, useContext, useEffect, useState } from "react";
+import { api } from "../lib/api";
+
+const Ctx = createContext(null);
+export const useAuth = () => useContext(Ctx);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return setLoading(false);
+    api.get("/auth/me").then((r) => setUser(r.data.user)).finally(() => setLoading(false));
+  }, []);
+
+  const login = async (email, password) => {
+    const { data } = await api.post("/auth/login", { email, password });
+    localStorage.setItem("token", data.token);
+    setUser(data.user);
+  };
+  const signup = async (name, email, password) => {
+    const { data } = await api.post("/auth/signup", { name, email, password });
+    localStorage.setItem("token", data.token);
+    setUser(data.user);
+  };
+  const logout = () => { localStorage.removeItem("token"); setUser(null); };
+
+  return <Ctx.Provider value={{ user, loading, login, signup, logout }}>{children}</Ctx.Provider>;
+}`,
+          explanation: "One provider, one hook — same shape as the other courses on purpose.",
+        },
+        { kind: "callout", tone: "note", title: "Signup / Login pages", text: "Build Signup.jsx and Login.jsx as tiny forms that call the AuthContext methods and navigate to /chat on success. Style them with Tailwind: min-h-screen grid place-items-center bg-slate-50 for the shell, then max-w-sm w-full space-y-4 rounded-2xl bg-white p-8 shadow-lg for the card. Type them out — don't paste." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "By this point in the course you've built a MERN auth base twice more than most bootcamp grads have built it once. From here on every chapter is about the interesting part: streaming, conversations, and provider-agnostic design." },
       ],
     },
     {
       id: "install",
-      title: "3. Install the AI SDK",
+      title: "6. Ready for AI — the OpenAI SDK is already installed",
       kind: "setup",
-      minutes: 5,
-      summary: "One package on the server.",
+      minutes: 3,
+      summary: "We installed the openai package during setup — now we plan the request flow.",
       blocks: [
-        { kind: "command", shell: "cd server && npm install openai", explain: "The official Node client. It works with any OpenAI-compatible endpoint by setting baseURL." },
+        { kind: "prose", text: "You installed the openai npm package in chapter 3. It works with any OpenAI-compatible endpoint (OpenAI, Groq, Together, OpenRouter) — the only difference is the baseURL you configured in .env." },
+        { kind: "callout", tone: "why", title: "Why one SDK for all providers?", text: "Because 'OpenAI-compatible' has become the industry API shape. If we bind our code to it, swapping providers later is a one-line change in .env, not a rewrite." },
       ],
     },
     {
