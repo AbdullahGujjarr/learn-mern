@@ -270,16 +270,15 @@ export const connectDB = async () => {
         {
           kind: "file",
           path: "server/server.js",
-          purpose: "The Express app entry point. Wires middleware, routes, and starts the HTTP listener.",
+          purpose: "The Express app entry point. Wires middleware and starts the HTTP listener. We'll add /api/auth routes to it in Chapter 8, once those files actually exist.",
           when: "After db.js exists.",
-          connects: "Uses config/db.js and routes/authRoutes.js (created next chapter).",
+          connects: "Uses config/db.js. Chapter 8 will extend this file with the auth routes.",
           lang: "javascript",
           code: `import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { connectDB } from "./config/db.js";
-import authRoutes from "./routes/authRoutes.js";
 
 dotenv.config();
 await connectDB();
@@ -291,15 +290,14 @@ app.use(cookieParser());
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 
 app.get("/", (_req, res) => res.json({ status: "ok" }));
-app.use("/api/auth", authRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(\`🚀 Server on http://localhost:\${PORT}\`));`,
-          explanation: "dotenv.config() must run before anything reads process.env. express.json() lets us read JSON request bodies. cookieParser() reads cookies. cors() allows the React origin to make requests with credentials. The root route is a health check you can hit in the browser.",
+          explanation: "dotenv.config() must run before anything reads process.env. express.json() reads JSON bodies. cookieParser() reads cookies. cors() allows the React origin. The root route is a health check. Important: we do NOT import authRoutes yet — routes/authRoutes.js does not exist. Add that import in Chapter 8 after we build the controller, middleware, and route file. Adding it now would crash `npm run dev` with `Cannot find module './routes/authRoutes.js'`.",
         },
-        { kind: "callout", tone: "warning", title: "Enable ES modules", text: "Because we use `import`/`export`, add `\"type\": \"module\"` to server/package.json (top level, not inside scripts)." },
-        { kind: "command", shell: "cd server && npm run dev", explain: "Starts Mongo-connected Express in dev mode. You should see the two green logs. Visit http://localhost:5000 and see {\"status\":\"ok\"}." },
-        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "We split db.js out of server.js so the DB connection can be tested and reused independently. server.js is now a boring wiring file — no logic. Boring is good: the file you edit least is the file that breaks least." },
+        { kind: "callout", tone: "warning", title: "Enable ES modules", text: "Because we use `import`/`export`, add `\"type\": \"module\"` to server/package.json (top level, not inside scripts). Also add a scripts entry: `\"dev\": \"nodemon server.js\"`." },
+        { kind: "command", shell: "cd server && npm run dev", explain: "Starts Mongo-connected Express in dev mode. You should see the MongoDB connected log and the '🚀 Server on http://localhost:5000' log. Visit http://localhost:5000 and see {\"status\":\"ok\"}. If you get a 'Cannot find module' error, you added an import for a file we haven't created yet — remove it and re-run." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "We split db.js out of server.js so the DB connection can be tested and reused independently. server.js is a boring wiring file — no business logic. Boring is good: the file you edit least is the file that breaks least. And by only importing files that already exist, `npm run dev` succeeds at every checkpoint of the course." },
       ],
     },
 
@@ -486,6 +484,36 @@ router.get("/me", protect, me);
 
 export default router;`,
           explanation: "Notice how thin this file is — that's the point. Adding a new endpoint later means one line here. Never put logic in a routes file; keep it in controllers.",
+        },
+        {
+          kind: "file",
+          path: "server/server.js (update)",
+          purpose: "Now that routes/authRoutes.js exists, wire it into the server so /api/auth/* actually responds.",
+          when: "Right after routes/authRoutes.js is saved — this is the step that turns the endpoints on.",
+          connects: "Adds two lines to the server.js you wrote in Chapter 5.",
+          lang: "javascript",
+          code: `import express from "express";
+import dotenv from "dotenv";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import { connectDB } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js"; // NEW
+
+dotenv.config();
+await connectDB();
+
+const app = express();
+
+app.use(express.json());
+app.use(cookieParser());
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+
+app.get("/", (_req, res) => res.json({ status: "ok" }));
+app.use("/api/auth", authRoutes); // NEW
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(\`🚀 Server on http://localhost:\${PORT}\`));`,
+          explanation: "Two new lines: the import at the top, and `app.use('/api/auth', authRoutes)` below the health check. This is the exact order to follow across every Express project — build the leaf files first (model → controller → middleware → routes), then wire them into server.js last. Save the file, nodemon reboots, and now every URL under /api/auth reaches your controller.",
         },
         { kind: "heading", text: "Test with Postman", level: 3 },
         { kind: "list", ordered: true, items: [
@@ -1156,12 +1184,10 @@ r.get("/me", requireAuth, me);
 export default r;`,
           explanation: "Only /me is protected — you can't ask 'who am I' without a token.",
         },
-        { kind: "file", path: "server/server.js", purpose: "The boot file — Express + Mongo + Socket.IO all wired here.", when: "Now.", connects: "Started by `npm run dev`.", lang: "javascript",
+        { kind: "file", path: "server/server.js", purpose: "The boot file — Express + Mongo. Sockets get attached in Chapter 10.", when: "Now.", connects: "Started by `npm run dev`.", lang: "javascript",
           code: `import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import http from "http";
-import { Server } from "socket.io";
 import { connectDB } from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 
@@ -1170,15 +1196,12 @@ app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(express.json());
 app.use("/api/auth", authRoutes);
 
-const server = http.createServer(app);
-export const io = new Server(server, { cors: { origin: process.env.CLIENT_URL } });
-
 await connectDB();
-server.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`));`,
-          explanation: "We wrap Express in a raw HTTP server because Socket.IO attaches to the HTTP layer, not to Express itself.",
+app.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`));`,
+          explanation: "Keep this file Express-only for now. We'll rewrap it in an HTTP server and attach Socket.IO in Chapter 10 — importing socket.io here before we're ready would just be dead code.",
         },
-        { kind: "command", shell: "npm run dev", explain: "From the server folder. You should see 'MongoDB connected' and 'API on :4000'." },
-        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "By rebuilding auth in every project you internalize the shape of a real backend: env → db → model → middleware → controller → route → server. Once this is muscle memory you can ship a new API in an afternoon." },
+        { kind: "command", shell: "npm run dev", explain: "From the server folder. You should see 'MongoDB connected' and 'API on :4000'. If you get 'Cannot find module ./routes/authRoutes.js', it means you created server.js before saving the routes/controllers/middleware — save all the earlier files in this chapter first, then re-run." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "By rebuilding auth in every project you internalize the shape of a real backend: env → db → model → middleware → controller → route → server. Server.js is always the LAST file you write and the LAST file you extend, because every import in it must already exist on disk." },
       ],
     },
     {
@@ -1245,7 +1268,133 @@ export function AuthProvider({ children }) {
 }`,
           explanation: "One provider, one hook. Any component can call useAuth() and get the current user.",
         },
-        { kind: "callout", tone: "note", title: "Signup / Login pages", text: "Build two tiny pages — Signup.jsx and Login.jsx — with a form that calls signup()/login() from useAuth and then navigates to /rooms. Style them with Tailwind: max-w-sm, mx-auto, mt-16, space-y-4, rounded-xl bg-white p-6 shadow. If you want the full copy of these files, they mirror the ones in Course 1 chapter 11 — but type them yourself." },
+        { kind: "file", path: "client/.env", purpose: "Points the client at the local API and socket server.", when: "Now.", connects: "Read via import.meta.env in lib/api.js and later in socket.js.", lang: "dotenv",
+          code: `VITE_API_URL=http://localhost:4000/api`,
+          explanation: "Vite exposes any variable prefixed with VITE_. Later chapters reference this from the chat + socket code.",
+        },
+        { kind: "file", path: "client/src/components/Button.jsx", purpose: "One reusable button so pages don't repeat Tailwind class strings.", when: "Now — Signup/Login/Rooms/ChatRoom all import it.", connects: "Used by every page from here on.", lang: "jsx",
+          code: `export default function Button({ children, className = "", ...props }) {
+  return (
+    <button
+      className={
+        "inline-flex items-center justify-center rounded-lg bg-indigo-600 " +
+        "px-4 py-2 text-sm font-semibold text-white shadow-sm " +
+        "hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 " +
+        "disabled:opacity-50 disabled:cursor-not-allowed transition " +
+        className
+      }
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}`,
+          explanation: "Create this before the pages that import it — otherwise `npm run dev` throws 'Failed to resolve import ../components/Button'.",
+        },
+        { kind: "file", path: "client/src/pages/Signup.jsx", purpose: "Signup form.", when: "Now.", connects: "Uses AuthContext + Button.", lang: "jsx",
+          code: `import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import Button from "../components/Button";
+
+export default function Signup() {
+  const { signup } = useAuth();
+  const nav = useNavigate();
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [err, setErr] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setErr("");
+    try {
+      await signup(form.name, form.email, form.password);
+      nav("/rooms");
+    } catch (e) {
+      setErr(e.response?.data?.error || "Signup failed");
+    }
+  };
+
+  const input = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500";
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+      <form onSubmit={submit} className="w-full max-w-sm bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+        <h2 className="text-2xl font-bold text-slate-900">Create an account</h2>
+        <input className={input} placeholder="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+        <input className={input} type="email" placeholder="Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+        <input className={input} type="password" placeholder="Password (min 6)" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <Button type="submit" className="w-full">Sign up</Button>
+        <p className="text-sm text-slate-600 text-center">Have an account? <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-700">Log in</Link></p>
+      </form>
+    </div>
+  );
+}`,
+          explanation: "Same shape you built in Course 1, retyped from scratch. Redirects to /rooms — the chat rooms page we build in Chapter 11.",
+        },
+        { kind: "file", path: "client/src/pages/Login.jsx", purpose: "Login form.", when: "Now.", connects: "Uses AuthContext + Button.", lang: "jsx",
+          code: `import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import Button from "../components/Button";
+
+export default function Login() {
+  const { login } = useAuth();
+  const nav = useNavigate();
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [err, setErr] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    try {
+      await login(form.email, form.password);
+      nav("/rooms");
+    } catch (e) {
+      setErr(e.response?.data?.error || "Login failed");
+    }
+  };
+
+  const input = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500";
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+      <form onSubmit={submit} className="w-full max-w-sm bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+        <h2 className="text-2xl font-bold text-slate-900">Welcome back</h2>
+        <input className={input} type="email" placeholder="Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+        <input className={input} type="password" placeholder="Password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <Button type="submit" className="w-full">Log in</Button>
+        <p className="text-sm text-slate-600 text-center">New here? <Link to="/signup" className="font-medium text-indigo-600 hover:text-indigo-700">Create an account</Link></p>
+      </form>
+    </div>
+  );
+}`,
+          explanation: "Mirror of Signup — retype it, don't copy. Muscle memory is the goal.",
+        },
+        { kind: "file", path: "client/src/App.jsx", purpose: "Route table for the chat app.", when: "After Signup.jsx and Login.jsx exist. Rooms.jsx / ChatRoom.jsx come in Chapter 11 — leave the routes commented until then, OR add stub components now.", connects: "Rendered by main.jsx wrapped in AuthProvider.", lang: "jsx",
+          code: `import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          {/* /rooms and /rooms/:id are added in Chapter 11 */}
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}`,
+          explanation: "Only wire the routes whose page components exist. When we add Rooms.jsx and ChatRoom.jsx in Chapter 11, we'll extend this file — not before, so `npm run dev` never throws 'Failed to resolve import'.",
+        },
+        { kind: "callout", tone: "warning", title: "Wrap main.jsx", text: "Open client/src/main.jsx (Vite made it) and confirm the tree is: `<StrictMode><App /></StrictMode>`. Also confirm `import \"./index.css\";` is still there — without it, Tailwind classes will not paint anything." },
+        { kind: "command", shell: "npm run dev", explain: "From client/. Open http://localhost:5173/signup, create an account, then log in — you'll be sent to /login (Rooms doesn't exist yet). That's expected until Chapter 11." },
         { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Every real project starts with 'get auth working, then build the interesting stuff.' By doing it fresh in every course, you'll never be blocked by 'how do I even start?' on a new idea." },
       ],
     },
@@ -1372,20 +1521,38 @@ export const roomHistory = async (req, res) => {
 };`,
           explanation: "History is capped at 50 messages so the initial payload stays small. We sort DESC + limit + reverse so we always ship the most recent 50 in chronological order.",
         },
-        { kind: "file", path: "server/routes/chatRoutes.js", purpose: "Wire the chat endpoints.", when: "Now.", connects: "Mount in server.js with app.use('/api/chat', chatRoutes).", lang: "javascript",
+        { kind: "file", path: "server/routes/chatRoutes.js", purpose: "Wire the chat endpoints.", when: "Now.", connects: "Mounted in server.js by the update block below.", lang: "javascript",
           code: `import { Router } from "express";
-import { protect } from "../middleware/authMiddleware.js";
+import { requireAuth } from "../middleware/auth.js";
 import { listRooms, createRoom, roomHistory } from "../controllers/chatController.js";
 
 const router = Router();
-router.use(protect); // every chat route requires auth
+router.use(requireAuth); // every chat route requires auth
 
 router.get("/rooms", listRooms);
 router.post("/rooms", createRoom);
 router.get("/rooms/:id/messages", roomHistory);
 
 export default router;`,
-          explanation: "router.use(protect) applies the middleware to every route below it. Cleaner than repeating protect on each line.",
+          explanation: "router.use(requireAuth) applies the middleware to every route below it. We use `requireAuth` from `middleware/auth.js` — the exact filename and export we created in Chapter 4. Match names carefully; a typo here is the #1 cause of 'Cannot find module' at boot.",
+        },
+        { kind: "file", path: "server/server.js (update)", purpose: "Mount the chat routes.", when: "Right after chatRoutes.js is saved.", connects: "One new import + one new app.use line.", lang: "javascript",
+          code: `import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import { connectDB } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js"; // NEW
+
+const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use(express.json());
+app.use("/api/auth", authRoutes);
+app.use("/api/chat", chatRoutes); // NEW
+
+await connectDB();
+app.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`));`,
+          explanation: "Same pattern as Course 1 Chapter 8: build the leaf files first, then extend server.js. Nodemon will restart automatically — visit http://localhost:4000/api/chat/rooms with a Bearer token in Postman to confirm you get an empty rooms array back.",
         },
       ],
     },
@@ -1453,13 +1620,28 @@ export const attachSockets = (httpServer) => {
 };`,
           explanation: "io.use is middleware that runs once per connection — a perfect place to verify the JWT. We store the decoded user on socket.data so every subsequent handler has it. Note io.to(roomId) vs socket.to(roomId) — the first also sends to the sender (so their own message renders instantly with the DB id), the second doesn't.",
         },
-        { kind: "callout", tone: "warning", title: "Update server.js", text: "Replace `app.listen(...)` with a real HTTP server so Socket.IO can attach to it:" },
-        { kind: "code", lang: "javascript", filename: "server/server.js (bottom)", code: `import { createServer } from "http";
-import { attachSockets } from "./sockets/index.js";
+        { kind: "file", path: "server/server.js (update)", purpose: "Wrap Express in a real HTTP server so Socket.IO can attach.", when: "After sockets/index.js is saved.", connects: "Replaces the app.listen() line with an HTTP server + attachSockets.", lang: "javascript",
+          code: `import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import { createServer } from "http";
+import { connectDB } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js";
+import { attachSockets } from "./sockets/index.js"; // NEW
 
-const httpServer = createServer(app);
-attachSockets(httpServer);
-httpServer.listen(PORT, () => console.log(\`🚀 Server on http://localhost:\${PORT}\`));` },
+const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use(express.json());
+app.use("/api/auth", authRoutes);
+app.use("/api/chat", chatRoutes);
+
+await connectDB();
+
+const httpServer = createServer(app); // NEW
+attachSockets(httpServer);             // NEW
+httpServer.listen(process.env.PORT, () => console.log(\`API + sockets on :\${process.env.PORT}\`));`,
+          explanation: "Socket.IO attaches to the raw HTTP server, not to the Express app. That's why we swap `app.listen` for `httpServer.listen`. Everything else stays the same — Express keeps serving REST at /api/*, sockets share the same port." },
         { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Same JWT everywhere means one auth story. If a token is invalid, both the REST API AND the socket reject it — no gap for an attacker to slip through. Using rooms (socket.join(roomId)) means we don't broadcast every message to every connection — that would melt the server at 1,000 concurrent users." },
       ],
     },
@@ -1485,11 +1667,11 @@ export const getSocket = (token) => {
 };`,
           explanation: "autoConnect: false lets us delay the connection until we have a token. The lazy singleton means one connection per browser tab, even if multiple components import it.",
         },
-        { kind: "callout", tone: "tip", title: "Reuse the Tailwind setup from Course 1", text: "Because we started from the finished MERN Auth project, Tailwind is already installed and configured. Every className below just works. If you skipped Course 1, follow Chapter 10 of it to install Tailwind before continuing." },
-        { kind: "file", path: "client/src/pages/Rooms.jsx", purpose: "List existing rooms and let the user create one.", when: "Now.", connects: "Uses api (axios).", lang: "jsx",
+        { kind: "callout", tone: "tip", title: "Update App.jsx to add these routes", text: "Before you `npm run dev`, open client/src/App.jsx from Chapter 5 and add two routes: `<Route path=\"/rooms\" element={<Rooms />} />` and `<Route path=\"/rooms/:id\" element={<ChatRoom />} />`, plus the two imports at the top. Otherwise the pages exist but you can't reach them." },
+        { kind: "file", path: "client/src/pages/Rooms.jsx", purpose: "List existing rooms and let the user create one.", when: "Now.", connects: "Uses the api client from lib/api.js + the Button component.", lang: "jsx",
           code: `import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api from "../api/axios";
+import { api } from "../lib/api";
 import Button from "../components/Button";
 
 export default function Rooms() {
@@ -1535,10 +1717,10 @@ export default function Rooms() {
     </div>
   );
 }` , explanation: "Every visual choice — the card list with dividers, the hover state, the rounded pill on the create button — is a Tailwind utility. `divide-y divide-slate-200` is a slick shortcut that adds a bottom border to every child except the last."},
-        { kind: "file", path: "client/src/pages/ChatRoom.jsx", purpose: "The real chat UI. Connects the socket, joins the room, renders live messages.", when: "Now.", connects: "Uses socket.js and api.js.", lang: "jsx",
+        { kind: "file", path: "client/src/pages/ChatRoom.jsx", purpose: "The real chat UI. Connects the socket, joins the room, renders live messages.", when: "Now.", connects: "Uses socket.js and lib/api.js.", lang: "jsx",
           code: `import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import api from "../api/axios";
+import { api } from "../lib/api";
 import { getSocket } from "../socket";
 import { useAuth } from "../context/AuthContext";
 import Button from "../components/Button";
@@ -1915,15 +2097,19 @@ app.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`)
         { kind: "file", path: "client/src/index.css", purpose: "Tailwind entry point.", when: "Now.", connects: "Imported once in main.jsx.", lang: "css",
           code: `@tailwind base;\n@tailwind components;\n@tailwind utilities;`,
           explanation: "Three directives — the entire stylesheet." },
+        { kind: "file", path: "client/.env", purpose: "Where the client finds the API.", when: "Now.", connects: "Read as import.meta.env.VITE_API_URL from lib/api.js and Chat.jsx.", lang: "dotenv",
+          code: `VITE_API_URL=http://localhost:4000/api`,
+          explanation: "Vite exposes any variable prefixed with VITE_. Chapter 10 also reads this to hit the /chat/stream SSE endpoint.",
+        },
         { kind: "file", path: "client/src/lib/api.js", purpose: "Axios instance that always attaches the JWT.", when: "Now.", connects: "Used by every page.", lang: "javascript",
           code: `import axios from "axios";
-export const api = axios.create({ baseURL: "http://localhost:4000/api" });
+export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL });
 api.interceptors.request.use((cfg) => {
   const token = localStorage.getItem("token");
   if (token) cfg.headers.Authorization = \`Bearer \${token}\`;
   return cfg;
 });`,
-          explanation: "Interceptor + localStorage = zero-boilerplate auth on the frontend.",
+          explanation: "Reading the baseURL from env means no code change when you deploy — you just set VITE_API_URL in your host's env panel. Interceptor + localStorage = zero-boilerplate auth on the frontend.",
         },
         { kind: "file", path: "client/src/context/AuthContext.jsx", purpose: "App-wide auth state.", when: "Now.", connects: "Wraps <App/> in main.jsx.", lang: "javascript",
           code: `import { createContext, useContext, useEffect, useState } from "react";
@@ -1958,7 +2144,106 @@ export function AuthProvider({ children }) {
 }`,
           explanation: "One provider, one hook — same shape as the other courses on purpose.",
         },
-        { kind: "callout", tone: "note", title: "Signup / Login pages", text: "Build Signup.jsx and Login.jsx as tiny forms that call the AuthContext methods and navigate to /chat on success. Style them with Tailwind: min-h-screen grid place-items-center bg-slate-50 for the shell, then max-w-sm w-full space-y-4 rounded-2xl bg-white p-8 shadow-lg for the card. Type them out — don't paste." },
+        { kind: "file", path: "client/src/pages/Signup.jsx", purpose: "Signup form.", when: "Now.", connects: "Uses AuthContext.", lang: "jsx",
+          code: `import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
+export default function Signup() {
+  const { signup } = useAuth();
+  const nav = useNavigate();
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [err, setErr] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    try {
+      await signup(form.name, form.email, form.password);
+      nav("/chat");
+    } catch (e) {
+      setErr(e.response?.data?.error || "Signup failed");
+    }
+  };
+
+  const input = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500";
+
+  return (
+    <div className="min-h-screen grid place-items-center bg-slate-50 px-4">
+      <form onSubmit={submit} className="max-w-sm w-full space-y-4 rounded-2xl bg-white p-8 shadow-lg border border-slate-200">
+        <h2 className="text-2xl font-bold text-slate-900">Create an account</h2>
+        <input className={input} placeholder="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+        <input className={input} type="email" placeholder="Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+        <input className={input} type="password" placeholder="Password (min 6)" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <button type="submit" className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition">Sign up</button>
+        <p className="text-sm text-slate-600 text-center">Have an account? <Link to="/login" className="font-medium text-indigo-600">Log in</Link></p>
+      </form>
+    </div>
+  );
+}`,
+          explanation: "Third time you've written this form. That's the point — the shape of an auth form should be muscle memory before we get to the interesting streaming code.",
+        },
+        { kind: "file", path: "client/src/pages/Login.jsx", purpose: "Login form.", when: "Now.", connects: "Uses AuthContext.", lang: "jsx",
+          code: `import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
+export default function Login() {
+  const { login } = useAuth();
+  const nav = useNavigate();
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [err, setErr] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    try {
+      await login(form.email, form.password);
+      nav("/chat");
+    } catch (e) {
+      setErr(e.response?.data?.error || "Login failed");
+    }
+  };
+
+  const input = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500";
+
+  return (
+    <div className="min-h-screen grid place-items-center bg-slate-50 px-4">
+      <form onSubmit={submit} className="max-w-sm w-full space-y-4 rounded-2xl bg-white p-8 shadow-lg border border-slate-200">
+        <h2 className="text-2xl font-bold text-slate-900">Welcome back</h2>
+        <input className={input} type="email" placeholder="Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+        <input className={input} type="password" placeholder="Password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <button type="submit" className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition">Log in</button>
+        <p className="text-sm text-slate-600 text-center">New here? <Link to="/signup" className="font-medium text-indigo-600">Create an account</Link></p>
+      </form>
+    </div>
+  );
+}`,
+          explanation: "Mirror of Signup. Type it out — no copy-paste.",
+        },
+        { kind: "file", path: "client/src/App.jsx", purpose: "Wires the two auth routes. We add /chat in Chapter 10 once Chat.jsx exists.", when: "After Signup.jsx and Login.jsx exist.", connects: "Rendered by main.jsx inside AuthProvider.", lang: "jsx",
+          code: `import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          {/* /chat is added in Chapter 10 after Chat.jsx exists */}
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}`,
+          explanation: "Only wire routes whose components exist on disk. Adding a `<Route element={<Chat />}>` before Chat.jsx exists would crash Vite at startup with 'Failed to resolve import'." },
+        { kind: "callout", tone: "warning", title: "Wrap main.jsx", text: "Open client/src/main.jsx (from the Vite template) and confirm it renders `<App />` inside `<StrictMode>` and imports `./index.css`. Without the CSS import, Tailwind classes will not paint." },
+        { kind: "command", shell: "npm run dev", explain: "From client/. Visit http://localhost:5173/signup, create an account, then log in — you'll be redirected to /login for now (Chat page comes in Chapter 10)." },
         { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "By this point in the course you've built a MERN auth base twice more than most bootcamp grads have built it once. From here on every chapter is about the interesting part: streaming, conversations, and provider-agnostic design." },
       ],
     },
@@ -2117,18 +2402,36 @@ export const streamMessage = async (req, res) => {
 };`,
           explanation: "Server-Sent Events (SSE) is a one-way HTTP stream. Each 'data: ...\\n\\n' line becomes one message on the browser's EventSource. We emit a 'meta' event first so the client knows the conversation id (in case we just created it), then a 'delta' per token, then a 'done' event.",
         },
-        { kind: "file", path: "server/routes/chatRoutes.js", purpose: "Wire the AI routes.", when: "Now.", connects: "Mount at /api/chat in server.js.", lang: "javascript",
+        { kind: "file", path: "server/routes/chatRoutes.js", purpose: "Wire the AI routes.", when: "Now.", connects: "Mounted at /api/chat by the server.js update below.", lang: "javascript",
           code: `import { Router } from "express";
-import { protect } from "../middleware/authMiddleware.js";
+import { requireAuth } from "../middleware/auth.js";
 import { listConvos, getConvo, streamMessage } from "../controllers/chatController.js";
 
 const router = Router();
-router.use(protect);
+router.use(requireAuth);
 router.get("/conversations", listConvos);
 router.get("/conversations/:id", getConvo);
 router.post("/stream", streamMessage);
 export default router;`,
-          explanation: "Nothing new here — same route pattern as before.",
+          explanation: "Import `requireAuth` from `middleware/auth.js` — that's the file and named export we made in Chapter 4. A mismatched name here is the top cause of 'Cannot find module' at boot.",
+        },
+        { kind: "file", path: "server/server.js (update)", purpose: "Mount the chat routes so /api/chat/* responds.", when: "Right after chatRoutes.js is saved.", connects: "One import + one app.use line added to the server.js from Chapter 4.", lang: "javascript",
+          code: `import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import { connectDB } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js"; // NEW
+
+const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use(express.json({ limit: "1mb" }));
+app.use("/api/auth", authRoutes);
+app.use("/api/chat", chatRoutes); // NEW
+
+await connectDB();
+app.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`));`,
+          explanation: "Same discipline as every other course: create the leaf files first, then extend server.js. Nodemon reboots automatically; visit http://localhost:4000/api/chat/conversations with a Bearer token in Postman to confirm you get an empty array back.",
         },
         { kind: "callout", tone: "why", title: "Why SSE and not WebSockets?", text: "SSE is one-way (server → client), which is exactly what AI streaming needs. It runs over normal HTTP, so it works through every proxy and firewall. WebSockets would be overkill here." },
       ],
@@ -2142,7 +2445,7 @@ export default router;`,
       blocks: [
         { kind: "file", path: "client/src/pages/Chat.jsx", purpose: "The whole chat UI.", when: "Now.", connects: "Uses api and the auth token from localStorage.", lang: "jsx",
           code: `import { useEffect, useRef, useState } from "react";
-import api from "../api/axios";
+import { api } from "../lib/api";
 
 export default function Chat() {
   const [convos, setConvos] = useState([]);
@@ -2287,6 +2590,7 @@ export default function Chat() {
 }`,
           explanation: "Instead of EventSource (which doesn't support headers), we use fetch + ReadableStream to consume the SSE. We buffer bytes until we hit a full \\n\\n boundary, then parse each event. Each 'delta' appends to the last message, giving that satisfying typewriter feel.",
         },
+        { kind: "callout", tone: "warning", title: "Add /chat to App.jsx", text: "Open client/src/App.jsx and add `import Chat from \"./pages/Chat\";` at the top, then a `<Route path=\"/chat\" element={<Chat />} />` inside `<Routes>`. Without this, `nav('/chat')` from Signup/Login lands on the wildcard route." },
         { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Streaming is 90% of what makes ChatGPT feel alive. If you buffered the whole response and rendered it at the end, users would think it was broken. The extra ~40 lines of stream parsing are the single biggest UX win in this course." },
       ],
     },
