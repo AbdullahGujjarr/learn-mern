@@ -1184,12 +1184,10 @@ r.get("/me", requireAuth, me);
 export default r;`,
           explanation: "Only /me is protected — you can't ask 'who am I' without a token.",
         },
-        { kind: "file", path: "server/server.js", purpose: "The boot file — Express + Mongo + Socket.IO all wired here.", when: "Now.", connects: "Started by `npm run dev`.", lang: "javascript",
+        { kind: "file", path: "server/server.js", purpose: "The boot file — Express + Mongo. Sockets get attached in Chapter 10.", when: "Now.", connects: "Started by `npm run dev`.", lang: "javascript",
           code: `import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import http from "http";
-import { Server } from "socket.io";
 import { connectDB } from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 
@@ -1198,15 +1196,12 @@ app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(express.json());
 app.use("/api/auth", authRoutes);
 
-const server = http.createServer(app);
-export const io = new Server(server, { cors: { origin: process.env.CLIENT_URL } });
-
 await connectDB();
-server.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`));`,
-          explanation: "We wrap Express in a raw HTTP server because Socket.IO attaches to the HTTP layer, not to Express itself.",
+app.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`));`,
+          explanation: "Keep this file Express-only for now. We'll rewrap it in an HTTP server and attach Socket.IO in Chapter 10 — importing socket.io here before we're ready would just be dead code.",
         },
-        { kind: "command", shell: "npm run dev", explain: "From the server folder. You should see 'MongoDB connected' and 'API on :4000'." },
-        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "By rebuilding auth in every project you internalize the shape of a real backend: env → db → model → middleware → controller → route → server. Once this is muscle memory you can ship a new API in an afternoon." },
+        { kind: "command", shell: "npm run dev", explain: "From the server folder. You should see 'MongoDB connected' and 'API on :4000'. If you get 'Cannot find module ./routes/authRoutes.js', it means you created server.js before saving the routes/controllers/middleware — save all the earlier files in this chapter first, then re-run." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "By rebuilding auth in every project you internalize the shape of a real backend: env → db → model → middleware → controller → route → server. Server.js is always the LAST file you write and the LAST file you extend, because every import in it must already exist on disk." },
       ],
     },
     {
