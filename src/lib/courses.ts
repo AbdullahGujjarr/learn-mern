@@ -2097,15 +2097,19 @@ app.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`)
         { kind: "file", path: "client/src/index.css", purpose: "Tailwind entry point.", when: "Now.", connects: "Imported once in main.jsx.", lang: "css",
           code: `@tailwind base;\n@tailwind components;\n@tailwind utilities;`,
           explanation: "Three directives — the entire stylesheet." },
+        { kind: "file", path: "client/.env", purpose: "Where the client finds the API.", when: "Now.", connects: "Read as import.meta.env.VITE_API_URL from lib/api.js and Chat.jsx.", lang: "dotenv",
+          code: `VITE_API_URL=http://localhost:4000/api`,
+          explanation: "Vite exposes any variable prefixed with VITE_. Chapter 10 also reads this to hit the /chat/stream SSE endpoint.",
+        },
         { kind: "file", path: "client/src/lib/api.js", purpose: "Axios instance that always attaches the JWT.", when: "Now.", connects: "Used by every page.", lang: "javascript",
           code: `import axios from "axios";
-export const api = axios.create({ baseURL: "http://localhost:4000/api" });
+export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL });
 api.interceptors.request.use((cfg) => {
   const token = localStorage.getItem("token");
   if (token) cfg.headers.Authorization = \`Bearer \${token}\`;
   return cfg;
 });`,
-          explanation: "Interceptor + localStorage = zero-boilerplate auth on the frontend.",
+          explanation: "Reading the baseURL from env means no code change when you deploy — you just set VITE_API_URL in your host's env panel. Interceptor + localStorage = zero-boilerplate auth on the frontend.",
         },
         { kind: "file", path: "client/src/context/AuthContext.jsx", purpose: "App-wide auth state.", when: "Now.", connects: "Wraps <App/> in main.jsx.", lang: "javascript",
           code: `import { createContext, useContext, useEffect, useState } from "react";
