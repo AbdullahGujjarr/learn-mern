@@ -2144,7 +2144,106 @@ export function AuthProvider({ children }) {
 }`,
           explanation: "One provider, one hook — same shape as the other courses on purpose.",
         },
-        { kind: "callout", tone: "note", title: "Signup / Login pages", text: "Build Signup.jsx and Login.jsx as tiny forms that call the AuthContext methods and navigate to /chat on success. Style them with Tailwind: min-h-screen grid place-items-center bg-slate-50 for the shell, then max-w-sm w-full space-y-4 rounded-2xl bg-white p-8 shadow-lg for the card. Type them out — don't paste." },
+        { kind: "file", path: "client/src/pages/Signup.jsx", purpose: "Signup form.", when: "Now.", connects: "Uses AuthContext.", lang: "jsx",
+          code: `import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
+export default function Signup() {
+  const { signup } = useAuth();
+  const nav = useNavigate();
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [err, setErr] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    try {
+      await signup(form.name, form.email, form.password);
+      nav("/chat");
+    } catch (e) {
+      setErr(e.response?.data?.error || "Signup failed");
+    }
+  };
+
+  const input = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500";
+
+  return (
+    <div className="min-h-screen grid place-items-center bg-slate-50 px-4">
+      <form onSubmit={submit} className="max-w-sm w-full space-y-4 rounded-2xl bg-white p-8 shadow-lg border border-slate-200">
+        <h2 className="text-2xl font-bold text-slate-900">Create an account</h2>
+        <input className={input} placeholder="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+        <input className={input} type="email" placeholder="Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+        <input className={input} type="password" placeholder="Password (min 6)" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <button type="submit" className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition">Sign up</button>
+        <p className="text-sm text-slate-600 text-center">Have an account? <Link to="/login" className="font-medium text-indigo-600">Log in</Link></p>
+      </form>
+    </div>
+  );
+}`,
+          explanation: "Third time you've written this form. That's the point — the shape of an auth form should be muscle memory before we get to the interesting streaming code.",
+        },
+        { kind: "file", path: "client/src/pages/Login.jsx", purpose: "Login form.", when: "Now.", connects: "Uses AuthContext.", lang: "jsx",
+          code: `import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
+export default function Login() {
+  const { login } = useAuth();
+  const nav = useNavigate();
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [err, setErr] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    try {
+      await login(form.email, form.password);
+      nav("/chat");
+    } catch (e) {
+      setErr(e.response?.data?.error || "Login failed");
+    }
+  };
+
+  const input = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500";
+
+  return (
+    <div className="min-h-screen grid place-items-center bg-slate-50 px-4">
+      <form onSubmit={submit} className="max-w-sm w-full space-y-4 rounded-2xl bg-white p-8 shadow-lg border border-slate-200">
+        <h2 className="text-2xl font-bold text-slate-900">Welcome back</h2>
+        <input className={input} type="email" placeholder="Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+        <input className={input} type="password" placeholder="Password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <button type="submit" className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition">Log in</button>
+        <p className="text-sm text-slate-600 text-center">New here? <Link to="/signup" className="font-medium text-indigo-600">Create an account</Link></p>
+      </form>
+    </div>
+  );
+}`,
+          explanation: "Mirror of Signup. Type it out — no copy-paste.",
+        },
+        { kind: "file", path: "client/src/App.jsx", purpose: "Wires the two auth routes. We add /chat in Chapter 10 once Chat.jsx exists.", when: "After Signup.jsx and Login.jsx exist.", connects: "Rendered by main.jsx inside AuthProvider.", lang: "jsx",
+          code: `import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          {/* /chat is added in Chapter 10 after Chat.jsx exists */}
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}`,
+          explanation: "Only wire routes whose components exist on disk. Adding a `<Route element={<Chat />}>` before Chat.jsx exists would crash Vite at startup with 'Failed to resolve import'." },
+        { kind: "callout", tone: "warning", title: "Wrap main.jsx", text: "Open client/src/main.jsx (from the Vite template) and confirm it renders `<App />` inside `<StrictMode>` and imports `./index.css`. Without the CSS import, Tailwind classes will not paint." },
+        { kind: "command", shell: "npm run dev", explain: "From client/. Visit http://localhost:5173/signup, create an account, then log in — you'll be redirected to /login for now (Chat page comes in Chapter 10)." },
         { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "By this point in the course you've built a MERN auth base twice more than most bootcamp grads have built it once. From here on every chapter is about the interesting part: streaming, conversations, and provider-agnostic design." },
       ],
     },
