@@ -2590,6 +2590,7 @@ export default function Chat() {
 }`,
           explanation: "Instead of EventSource (which doesn't support headers), we use fetch + ReadableStream to consume the SSE. We buffer bytes until we hit a full \\n\\n boundary, then parse each event. Each 'delta' appends to the last message, giving that satisfying typewriter feel.",
         },
+        { kind: "callout", tone: "warning", title: "Add /chat to App.jsx", text: "Open client/src/App.jsx and add `import Chat from \"./pages/Chat\";` at the top, then a `<Route path=\"/chat\" element={<Chat />} />` inside `<Routes>`. Without this, `nav('/chat')` from Signup/Login lands on the wildcard route." },
         { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Streaming is 90% of what makes ChatGPT feel alive. If you buffered the whole response and rendered it at the end, users would think it was broken. The extra ~40 lines of stream parsing are the single biggest UX win in this course." },
       ],
     },
