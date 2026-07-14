@@ -1717,10 +1717,10 @@ export default function Rooms() {
     </div>
   );
 }` , explanation: "Every visual choice — the card list with dividers, the hover state, the rounded pill on the create button — is a Tailwind utility. `divide-y divide-slate-200` is a slick shortcut that adds a bottom border to every child except the last."},
-        { kind: "file", path: "client/src/pages/ChatRoom.jsx", purpose: "The real chat UI. Connects the socket, joins the room, renders live messages.", when: "Now.", connects: "Uses socket.js and api.js.", lang: "jsx",
+        { kind: "file", path: "client/src/pages/ChatRoom.jsx", purpose: "The real chat UI. Connects the socket, joins the room, renders live messages.", when: "Now.", connects: "Uses socket.js and lib/api.js.", lang: "jsx",
           code: `import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import api from "../api/axios";
+import { api } from "../lib/api";
 import { getSocket } from "../socket";
 import { useAuth } from "../context/AuthContext";
 import Button from "../components/Button";
