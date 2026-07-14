@@ -270,16 +270,15 @@ export const connectDB = async () => {
         {
           kind: "file",
           path: "server/server.js",
-          purpose: "The Express app entry point. Wires middleware, routes, and starts the HTTP listener.",
+          purpose: "The Express app entry point. Wires middleware and starts the HTTP listener. We'll add /api/auth routes to it in Chapter 8, once those files actually exist.",
           when: "After db.js exists.",
-          connects: "Uses config/db.js and routes/authRoutes.js (created next chapter).",
+          connects: "Uses config/db.js. Chapter 8 will extend this file with the auth routes.",
           lang: "javascript",
           code: `import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { connectDB } from "./config/db.js";
-import authRoutes from "./routes/authRoutes.js";
 
 dotenv.config();
 await connectDB();
@@ -291,15 +290,14 @@ app.use(cookieParser());
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 
 app.get("/", (_req, res) => res.json({ status: "ok" }));
-app.use("/api/auth", authRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(\`🚀 Server on http://localhost:\${PORT}\`));`,
-          explanation: "dotenv.config() must run before anything reads process.env. express.json() lets us read JSON request bodies. cookieParser() reads cookies. cors() allows the React origin to make requests with credentials. The root route is a health check you can hit in the browser.",
+          explanation: "dotenv.config() must run before anything reads process.env. express.json() reads JSON bodies. cookieParser() reads cookies. cors() allows the React origin. The root route is a health check. Important: we do NOT import authRoutes yet — routes/authRoutes.js does not exist. Add that import in Chapter 8 after we build the controller, middleware, and route file. Adding it now would crash `npm run dev` with `Cannot find module './routes/authRoutes.js'`.",
         },
-        { kind: "callout", tone: "warning", title: "Enable ES modules", text: "Because we use `import`/`export`, add `\"type\": \"module\"` to server/package.json (top level, not inside scripts)." },
-        { kind: "command", shell: "cd server && npm run dev", explain: "Starts Mongo-connected Express in dev mode. You should see the two green logs. Visit http://localhost:5000 and see {\"status\":\"ok\"}." },
-        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "We split db.js out of server.js so the DB connection can be tested and reused independently. server.js is now a boring wiring file — no logic. Boring is good: the file you edit least is the file that breaks least." },
+        { kind: "callout", tone: "warning", title: "Enable ES modules", text: "Because we use `import`/`export`, add `\"type\": \"module\"` to server/package.json (top level, not inside scripts). Also add a scripts entry: `\"dev\": \"nodemon server.js\"`." },
+        { kind: "command", shell: "cd server && npm run dev", explain: "Starts Mongo-connected Express in dev mode. You should see the MongoDB connected log and the '🚀 Server on http://localhost:5000' log. Visit http://localhost:5000 and see {\"status\":\"ok\"}. If you get a 'Cannot find module' error, you added an import for a file we haven't created yet — remove it and re-run." },
+        { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "We split db.js out of server.js so the DB connection can be tested and reused independently. server.js is a boring wiring file — no business logic. Boring is good: the file you edit least is the file that breaks least. And by only importing files that already exist, `npm run dev` succeeds at every checkpoint of the course." },
       ],
     },
 
