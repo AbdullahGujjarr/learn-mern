@@ -1268,7 +1268,133 @@ export function AuthProvider({ children }) {
 }`,
           explanation: "One provider, one hook. Any component can call useAuth() and get the current user.",
         },
-        { kind: "callout", tone: "note", title: "Signup / Login pages", text: "Build two tiny pages — Signup.jsx and Login.jsx — with a form that calls signup()/login() from useAuth and then navigates to /rooms. Style them with Tailwind: max-w-sm, mx-auto, mt-16, space-y-4, rounded-xl bg-white p-6 shadow. If you want the full copy of these files, they mirror the ones in Course 1 chapter 11 — but type them yourself." },
+        { kind: "file", path: "client/.env", purpose: "Points the client at the local API and socket server.", when: "Now.", connects: "Read via import.meta.env in lib/api.js and later in socket.js.", lang: "dotenv",
+          code: `VITE_API_URL=http://localhost:4000/api`,
+          explanation: "Vite exposes any variable prefixed with VITE_. Later chapters reference this from the chat + socket code.",
+        },
+        { kind: "file", path: "client/src/components/Button.jsx", purpose: "One reusable button so pages don't repeat Tailwind class strings.", when: "Now — Signup/Login/Rooms/ChatRoom all import it.", connects: "Used by every page from here on.", lang: "jsx",
+          code: `export default function Button({ children, className = "", ...props }) {
+  return (
+    <button
+      className={
+        "inline-flex items-center justify-center rounded-lg bg-indigo-600 " +
+        "px-4 py-2 text-sm font-semibold text-white shadow-sm " +
+        "hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 " +
+        "disabled:opacity-50 disabled:cursor-not-allowed transition " +
+        className
+      }
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}`,
+          explanation: "Create this before the pages that import it — otherwise `npm run dev` throws 'Failed to resolve import ../components/Button'.",
+        },
+        { kind: "file", path: "client/src/pages/Signup.jsx", purpose: "Signup form.", when: "Now.", connects: "Uses AuthContext + Button.", lang: "jsx",
+          code: `import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import Button from "../components/Button";
+
+export default function Signup() {
+  const { signup } = useAuth();
+  const nav = useNavigate();
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [err, setErr] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setErr("");
+    try {
+      await signup(form.name, form.email, form.password);
+      nav("/rooms");
+    } catch (e) {
+      setErr(e.response?.data?.error || "Signup failed");
+    }
+  };
+
+  const input = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500";
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+      <form onSubmit={submit} className="w-full max-w-sm bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+        <h2 className="text-2xl font-bold text-slate-900">Create an account</h2>
+        <input className={input} placeholder="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+        <input className={input} type="email" placeholder="Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+        <input className={input} type="password" placeholder="Password (min 6)" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <Button type="submit" className="w-full">Sign up</Button>
+        <p className="text-sm text-slate-600 text-center">Have an account? <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-700">Log in</Link></p>
+      </form>
+    </div>
+  );
+}`,
+          explanation: "Same shape you built in Course 1, retyped from scratch. Redirects to /rooms — the chat rooms page we build in Chapter 11.",
+        },
+        { kind: "file", path: "client/src/pages/Login.jsx", purpose: "Login form.", when: "Now.", connects: "Uses AuthContext + Button.", lang: "jsx",
+          code: `import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import Button from "../components/Button";
+
+export default function Login() {
+  const { login } = useAuth();
+  const nav = useNavigate();
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [err, setErr] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    try {
+      await login(form.email, form.password);
+      nav("/rooms");
+    } catch (e) {
+      setErr(e.response?.data?.error || "Login failed");
+    }
+  };
+
+  const input = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500";
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+      <form onSubmit={submit} className="w-full max-w-sm bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+        <h2 className="text-2xl font-bold text-slate-900">Welcome back</h2>
+        <input className={input} type="email" placeholder="Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+        <input className={input} type="password" placeholder="Password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <Button type="submit" className="w-full">Log in</Button>
+        <p className="text-sm text-slate-600 text-center">New here? <Link to="/signup" className="font-medium text-indigo-600 hover:text-indigo-700">Create an account</Link></p>
+      </form>
+    </div>
+  );
+}`,
+          explanation: "Mirror of Signup — retype it, don't copy. Muscle memory is the goal.",
+        },
+        { kind: "file", path: "client/src/App.jsx", purpose: "Route table for the chat app.", when: "After Signup.jsx and Login.jsx exist. Rooms.jsx / ChatRoom.jsx come in Chapter 11 — leave the routes commented until then, OR add stub components now.", connects: "Rendered by main.jsx wrapped in AuthProvider.", lang: "jsx",
+          code: `import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          {/* /rooms and /rooms/:id are added in Chapter 11 */}
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}`,
+          explanation: "Only wire the routes whose page components exist. When we add Rooms.jsx and ChatRoom.jsx in Chapter 11, we'll extend this file — not before, so `npm run dev` never throws 'Failed to resolve import'.",
+        },
+        { kind: "callout", tone: "warning", title: "Wrap main.jsx", text: "Open client/src/main.jsx (Vite made it) and confirm the tree is: `<StrictMode><App /></StrictMode>`. Also confirm `import \"./index.css\";` is still there — without it, Tailwind classes will not paint anything." },
+        { kind: "command", shell: "npm run dev", explain: "From client/. Open http://localhost:5173/signup, create an account, then log in — you'll be sent to /login (Rooms doesn't exist yet). That's expected until Chapter 11." },
         { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Every real project starts with 'get auth working, then build the interesting stuff.' By doing it fresh in every course, you'll never be blocked by 'how do I even start?' on a new idea." },
       ],
     },
