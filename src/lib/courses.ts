@@ -485,6 +485,36 @@ router.get("/me", protect, me);
 export default router;`,
           explanation: "Notice how thin this file is — that's the point. Adding a new endpoint later means one line here. Never put logic in a routes file; keep it in controllers.",
         },
+        {
+          kind: "file",
+          path: "server/server.js (update)",
+          purpose: "Now that routes/authRoutes.js exists, wire it into the server so /api/auth/* actually responds.",
+          when: "Right after routes/authRoutes.js is saved — this is the step that turns the endpoints on.",
+          connects: "Adds two lines to the server.js you wrote in Chapter 5.",
+          lang: "javascript",
+          code: `import express from "express";
+import dotenv from "dotenv";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import { connectDB } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js"; // NEW
+
+dotenv.config();
+await connectDB();
+
+const app = express();
+
+app.use(express.json());
+app.use(cookieParser());
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+
+app.get("/", (_req, res) => res.json({ status: "ok" }));
+app.use("/api/auth", authRoutes); // NEW
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(\`🚀 Server on http://localhost:\${PORT}\`));`,
+          explanation: "Two new lines: the import at the top, and `app.use('/api/auth', authRoutes)` below the health check. This is the exact order to follow across every Express project — build the leaf files first (model → controller → middleware → routes), then wire them into server.js last. Save the file, nodemon reboots, and now every URL under /api/auth reaches your controller.",
+        },
         { kind: "heading", text: "Test with Postman", level: 3 },
         { kind: "list", ordered: true, items: [
           "POST http://localhost:5000/api/auth/signup with JSON body { name, email, password } → expect 201 + user + token.",
