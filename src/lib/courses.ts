@@ -1521,20 +1521,38 @@ export const roomHistory = async (req, res) => {
 };`,
           explanation: "History is capped at 50 messages so the initial payload stays small. We sort DESC + limit + reverse so we always ship the most recent 50 in chronological order.",
         },
-        { kind: "file", path: "server/routes/chatRoutes.js", purpose: "Wire the chat endpoints.", when: "Now.", connects: "Mount in server.js with app.use('/api/chat', chatRoutes).", lang: "javascript",
+        { kind: "file", path: "server/routes/chatRoutes.js", purpose: "Wire the chat endpoints.", when: "Now.", connects: "Mounted in server.js by the update block below.", lang: "javascript",
           code: `import { Router } from "express";
-import { protect } from "../middleware/authMiddleware.js";
+import { requireAuth } from "../middleware/auth.js";
 import { listRooms, createRoom, roomHistory } from "../controllers/chatController.js";
 
 const router = Router();
-router.use(protect); // every chat route requires auth
+router.use(requireAuth); // every chat route requires auth
 
 router.get("/rooms", listRooms);
 router.post("/rooms", createRoom);
 router.get("/rooms/:id/messages", roomHistory);
 
 export default router;`,
-          explanation: "router.use(protect) applies the middleware to every route below it. Cleaner than repeating protect on each line.",
+          explanation: "router.use(requireAuth) applies the middleware to every route below it. We use `requireAuth` from `middleware/auth.js` — the exact filename and export we created in Chapter 4. Match names carefully; a typo here is the #1 cause of 'Cannot find module' at boot.",
+        },
+        { kind: "file", path: "server/server.js (update)", purpose: "Mount the chat routes.", when: "Right after chatRoutes.js is saved.", connects: "One new import + one new app.use line.", lang: "javascript",
+          code: `import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import { connectDB } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js"; // NEW
+
+const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use(express.json());
+app.use("/api/auth", authRoutes);
+app.use("/api/chat", chatRoutes); // NEW
+
+await connectDB();
+app.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`));`,
+          explanation: "Same pattern as Course 1 Chapter 8: build the leaf files first, then extend server.js. Nodemon will restart automatically — visit http://localhost:4000/api/chat/rooms with a Bearer token in Postman to confirm you get an empty rooms array back.",
         },
       ],
     },
