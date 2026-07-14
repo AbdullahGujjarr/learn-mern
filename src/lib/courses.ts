@@ -1620,13 +1620,28 @@ export const attachSockets = (httpServer) => {
 };`,
           explanation: "io.use is middleware that runs once per connection — a perfect place to verify the JWT. We store the decoded user on socket.data so every subsequent handler has it. Note io.to(roomId) vs socket.to(roomId) — the first also sends to the sender (so their own message renders instantly with the DB id), the second doesn't.",
         },
-        { kind: "callout", tone: "warning", title: "Update server.js", text: "Replace `app.listen(...)` with a real HTTP server so Socket.IO can attach to it:" },
-        { kind: "code", lang: "javascript", filename: "server/server.js (bottom)", code: `import { createServer } from "http";
-import { attachSockets } from "./sockets/index.js";
+        { kind: "file", path: "server/server.js (update)", purpose: "Wrap Express in a real HTTP server so Socket.IO can attach.", when: "After sockets/index.js is saved.", connects: "Replaces the app.listen() line with an HTTP server + attachSockets.", lang: "javascript",
+          code: `import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import { createServer } from "http";
+import { connectDB } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js";
+import { attachSockets } from "./sockets/index.js"; // NEW
 
-const httpServer = createServer(app);
-attachSockets(httpServer);
-httpServer.listen(PORT, () => console.log(\`🚀 Server on http://localhost:\${PORT}\`));` },
+const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use(express.json());
+app.use("/api/auth", authRoutes);
+app.use("/api/chat", chatRoutes);
+
+await connectDB();
+
+const httpServer = createServer(app); // NEW
+attachSockets(httpServer);             // NEW
+httpServer.listen(process.env.PORT, () => console.log(\`API + sockets on :\${process.env.PORT}\`));`,
+          explanation: "Socket.IO attaches to the raw HTTP server, not to the Express app. That's why we swap `app.listen` for `httpServer.listen`. Everything else stays the same — Express keeps serving REST at /api/*, sockets share the same port." },
         { kind: "callout", tone: "why", title: "Why did we do it this way?", text: "Same JWT everywhere means one auth story. If a token is invalid, both the REST API AND the socket reject it — no gap for an attacker to slip through. Using rooms (socket.join(roomId)) means we don't broadcast every message to every connection — that would melt the server at 1,000 concurrent users." },
       ],
     },
