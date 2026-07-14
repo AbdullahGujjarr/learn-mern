@@ -2402,18 +2402,36 @@ export const streamMessage = async (req, res) => {
 };`,
           explanation: "Server-Sent Events (SSE) is a one-way HTTP stream. Each 'data: ...\\n\\n' line becomes one message on the browser's EventSource. We emit a 'meta' event first so the client knows the conversation id (in case we just created it), then a 'delta' per token, then a 'done' event.",
         },
-        { kind: "file", path: "server/routes/chatRoutes.js", purpose: "Wire the AI routes.", when: "Now.", connects: "Mount at /api/chat in server.js.", lang: "javascript",
+        { kind: "file", path: "server/routes/chatRoutes.js", purpose: "Wire the AI routes.", when: "Now.", connects: "Mounted at /api/chat by the server.js update below.", lang: "javascript",
           code: `import { Router } from "express";
-import { protect } from "../middleware/authMiddleware.js";
+import { requireAuth } from "../middleware/auth.js";
 import { listConvos, getConvo, streamMessage } from "../controllers/chatController.js";
 
 const router = Router();
-router.use(protect);
+router.use(requireAuth);
 router.get("/conversations", listConvos);
 router.get("/conversations/:id", getConvo);
 router.post("/stream", streamMessage);
 export default router;`,
-          explanation: "Nothing new here — same route pattern as before.",
+          explanation: "Import `requireAuth` from `middleware/auth.js` — that's the file and named export we made in Chapter 4. A mismatched name here is the top cause of 'Cannot find module' at boot.",
+        },
+        { kind: "file", path: "server/server.js (update)", purpose: "Mount the chat routes so /api/chat/* responds.", when: "Right after chatRoutes.js is saved.", connects: "One import + one app.use line added to the server.js from Chapter 4.", lang: "javascript",
+          code: `import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import { connectDB } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js"; // NEW
+
+const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use(express.json({ limit: "1mb" }));
+app.use("/api/auth", authRoutes);
+app.use("/api/chat", chatRoutes); // NEW
+
+await connectDB();
+app.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`));`,
+          explanation: "Same discipline as every other course: create the leaf files first, then extend server.js. Nodemon reboots automatically; visit http://localhost:4000/api/chat/conversations with a Bearer token in Postman to confirm you get an empty array back.",
         },
         { kind: "callout", tone: "why", title: "Why SSE and not WebSockets?", text: "SSE is one-way (server → client), which is exactly what AI streaming needs. It runs over normal HTTP, so it works through every proxy and firewall. WebSockets would be overkill here." },
       ],
