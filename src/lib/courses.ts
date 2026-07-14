@@ -2445,7 +2445,7 @@ app.listen(process.env.PORT, () => console.log(\`API on :\${process.env.PORT}\`)
       blocks: [
         { kind: "file", path: "client/src/pages/Chat.jsx", purpose: "The whole chat UI.", when: "Now.", connects: "Uses api and the auth token from localStorage.", lang: "jsx",
           code: `import { useEffect, useRef, useState } from "react";
-import api from "../api/axios";
+import { api } from "../lib/api";
 
 export default function Chat() {
   const [convos, setConvos] = useState([]);
