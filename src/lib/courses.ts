@@ -1667,11 +1667,11 @@ export const getSocket = (token) => {
 };`,
           explanation: "autoConnect: false lets us delay the connection until we have a token. The lazy singleton means one connection per browser tab, even if multiple components import it.",
         },
-        { kind: "callout", tone: "tip", title: "Reuse the Tailwind setup from Course 1", text: "Because we started from the finished MERN Auth project, Tailwind is already installed and configured. Every className below just works. If you skipped Course 1, follow Chapter 10 of it to install Tailwind before continuing." },
-        { kind: "file", path: "client/src/pages/Rooms.jsx", purpose: "List existing rooms and let the user create one.", when: "Now.", connects: "Uses api (axios).", lang: "jsx",
+        { kind: "callout", tone: "tip", title: "Update App.jsx to add these routes", text: "Before you `npm run dev`, open client/src/App.jsx from Chapter 5 and add two routes: `<Route path=\"/rooms\" element={<Rooms />} />` and `<Route path=\"/rooms/:id\" element={<ChatRoom />} />`, plus the two imports at the top. Otherwise the pages exist but you can't reach them." },
+        { kind: "file", path: "client/src/pages/Rooms.jsx", purpose: "List existing rooms and let the user create one.", when: "Now.", connects: "Uses the api client from lib/api.js + the Button component.", lang: "jsx",
           code: `import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api from "../api/axios";
+import { api } from "../lib/api";
 import Button from "../components/Button";
 
 export default function Rooms() {
