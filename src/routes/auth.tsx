@@ -30,9 +30,18 @@ function AuthPage() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Only same-origin relative paths are honoured as a post-auth destination.
+  const safeRedirect =
+    search.redirect && search.redirect.startsWith("/") && !search.redirect.startsWith("//")
+      ? search.redirect
+      : null;
+
   useEffect(() => {
-    if (user) router.navigate({ to: search.redirect ?? "/dashboard" });
-  }, [user, router, search.redirect]);
+    if (!user) return;
+    if (safeRedirect) window.location.assign(safeRedirect);
+    else router.navigate({ to: "/dashboard" });
+  }, [user, router, safeRedirect]);
+
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
