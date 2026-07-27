@@ -19,9 +19,19 @@ export default defineTool({
         isError: true,
       };
     }
+    const payload = {
+      courseSlug,
+      courseTitle: found.course.title,
+      position: found.index + 1,
+      totalChapters: found.course.chapters.length,
+      chapter: found.chapter,
+      prevChapterId: found.prev?.id ?? null,
+      nextChapterId: found.next?.id ?? null,
+    };
     return {
-      content: [{ type: "text", text: JSON.stringify(found, null, 2) }],
-      structuredContent: found as unknown as Record<string, unknown>,
+      content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+      structuredContent: payload as unknown as Record<string, unknown>,
     };
   },
 });
+
