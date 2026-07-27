@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "sdk_version": "0.24.0",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://grtlbrnphyegdbieunvv.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "builderpath-mcp",
+      "version": "0.1.0",
+      "title": "BuilderPath MCP"
+    },
+    "tools": [
+      {
+        "name": "list_courses",
+        "title": "List courses",
+        "description": "List every BuilderPath course with its slug, level, stack and chapter count.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_course_outline",
+        "title": "Get course outline",
+        "description": "Get one course and the ordered list of its chapters (id, title, kind, minutes, summary).",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "slug": {
+              "type": "string",
+              "description": "Course slug, e.g. from list_courses."
+            }
+          },
+          "required": [
+            "slug"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_chapter",
+        "title": "Get chapter content",
+        "description": "Get the full teaching content blocks of one chapter (prose, code, files, commands, callouts).",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "courseSlug": {
+              "type": "string",
+              "description": "Course slug."
+            },
+            "chapterId": {
+              "type": "string",
+              "description": "Chapter id from get_course_outline."
+            }
+          },
+          "required": [
+            "courseSlug",
+            "chapterId"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_my_progress",
+        "title": "Get my progress",
+        "description": "List the chapters the signed-in learner has completed, optionally filtered to one course.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "courseSlug": {
+              "description": "Optional course slug to filter by.",
+              "type": "string"
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "mark_chapter_complete",
+        "title": "Mark chapter complete",
+        "description": "Mark a chapter as completed for the signed-in learner, unlocking the next chapter.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "courseSlug": {
+              "type": "string",
+              "description": "Course slug."
+            },
+            "chapterId": {
+              "type": "string",
+              "description": "Chapter id to mark complete."
+            }
+          },
+          "required": [
+            "courseSlug",
+            "chapterId"
+          ]
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
