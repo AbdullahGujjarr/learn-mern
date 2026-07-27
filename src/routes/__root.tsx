@@ -10,7 +10,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AuthProvider } from "@/lib/auth-context";
+import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -93,16 +93,33 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function PostAuthRedirect() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  useEffect(() => {
+    if (loading || !user) return;
+    const target = sessionStorage.getItem("postAuthRedirect");
+    if (!target) return;
+    sessionStorage.removeItem("postAuthRedirect");
+    if (target.startsWith("/") && !target.startsWith("//")) {
+      router.navigate({ to: target });
+    }
+  }, [user, loading, router]);
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <PostAuthRedirect />
         <div className="flex min-h-screen flex-col bg-background">
           <SiteHeader />
           <main className="flex-1">
             <Outlet />
           </main>
+
           <footer className="border-t border-border/60 bg-surface py-8 text-center text-sm text-muted-foreground">
             Built with care for people who want to become real developers.
           </footer>

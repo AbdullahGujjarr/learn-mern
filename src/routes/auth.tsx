@@ -58,10 +58,28 @@ function AuthPage() {
 
   const google = async () => {
     setBusy(true);
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-    if (result.error) toast.error("Google sign-in failed");
-    setBusy(false);
+    try {
+      // Remember where to land after the provider round-trip (the OAuth
+      // redirect_uri must be a public same-origin URL, not /dashboard).
+      sessionStorage.setItem("postAuthRedirect", search.redirect ?? "/dashboard");
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin,
+      });
+      if (result.error) {
+        sessionStorage.removeItem("postAuthRedirect");
+        toast.error(result.error.message || "Google sign-in failed");
+        setBusy(false);
+        return;
+      }
+      if (result.redirected) return; // browser is navigating away
+      // Session already set by the helper — the effect above will navigate.
+    } catch (e) {
+      sessionStorage.removeItem("postAuthRedirect");
+      toast.error(e instanceof Error ? e.message : "Google sign-in failed");
+      setBusy(false);
+    }
   };
+
 
   return (
     <div className="mx-auto max-w-md px-6 py-16">
