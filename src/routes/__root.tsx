@@ -102,7 +102,7 @@ function PostAuthRedirect() {
     if (!target) return;
     sessionStorage.removeItem("postAuthRedirect");
     if (target.startsWith("/") && !target.startsWith("//")) {
-      router.navigate({ to: target });
+      window.location.assign(target);
     }
   }, [user, loading, router]);
   return null;
