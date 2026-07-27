@@ -74,7 +74,7 @@ function AuthPage() {
     try {
       // Remember where to land after the provider round-trip (the OAuth
       // redirect_uri must be a public same-origin URL, not /dashboard).
-      sessionStorage.setItem("postAuthRedirect", search.redirect ?? "/dashboard");
+      sessionStorage.setItem("postAuthRedirect", safeRedirect ?? "/dashboard");
       const result = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: window.location.origin,
       });
