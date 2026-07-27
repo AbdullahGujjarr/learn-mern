@@ -50,7 +50,11 @@ function AuthPage() {
       if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
           email, password,
-          options: { data: { display_name: name || email.split("@")[0] }, emailRedirectTo: window.location.origin },
+          options: {
+            data: { display_name: name || email.split("@")[0] },
+            emailRedirectTo: window.location.origin + (safeRedirect ?? ""),
+          },
+
         });
         if (error) throw error;
         toast.success("Welcome to BuilderPath!");
