@@ -16,6 +16,11 @@ import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Toaster } from "@/components/ui/sonner";
 
+const SITE_URL = "https://learn-mern-seven.vercel.app";
+const SITE_TITLE = "BuilderPath — Learn to code by building real-world projects";
+const SITE_DESCRIPTION =
+  "Interactive tutorials that guide you file-by-file through building production-ready MERN, real-time chat, and AI apps in your own editor.";
+
 // Lovable's hosting answers /~oauth/* itself. If the app ever renders one of
 // those paths (served from localhost/Vercel, or an old build), it is a broken
 // Google sign-in round-trip, not a missing page: send the user to the courses
@@ -77,20 +82,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "mern— Learn to code by building complete real-world projects" },
-      { name: "description", content: "Interactive tutorials that guide you file-by-file through building production-ready MERN, chat, and AI apps in your own editor." },
-      { property: "og:title", content: "mern— Learn to code by building complete real-world projects" },
-      { property: "og:description", content: "Interactive tutorials that guide you file-by-file through building production-ready MERN, chat, and AI apps in your own editor." },
+      { title: SITE_TITLE },
+      { name: "description", content: SITE_DESCRIPTION },
+      { name: "theme-color", content: "#007460" },
+      { property: "og:site_name", content: "BuilderPath" },
+      { property: "og:title", content: SITE_TITLE },
+      { property: "og:description", content: SITE_DESCRIPTION },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: SITE_URL },
+      { property: "og:image", content: `${SITE_URL}/og-image.png` },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "mern— Learn to code by building complete real-world projects" },
-      { name: "twitter:description", content: "Interactive tutorials that guide you file-by-file through building production-ready MERN, chat, and AI apps in your own editor." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/cb241b6c-b798-42a1-8e6a-7981a6f69332/id-preview-51a176ba--2200c56c-640c-4b23-8995-379fda269a7b.lovable.app-1783924725226.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/cb241b6c-b798-42a1-8e6a-7981a6f69332/id-preview-51a176ba--2200c56c-640c-4b23-8995-379fda269a7b.lovable.app-1783924725226.png" },
+      { name: "twitter:title", content: SITE_TITLE },
+      { name: "twitter:description", content: SITE_DESCRIPTION },
+      { name: "twitter:image", content: `${SITE_URL}/og-image.png` },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Nunito:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" },
