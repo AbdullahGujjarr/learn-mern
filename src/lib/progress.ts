@@ -45,11 +45,14 @@ export function useMarkComplete() {
   return useMutation({
     mutationFn: async ({ courseId, chapterId }: { courseId: string; chapterId: string }) => {
       if (!user) throw new Error("Not signed in");
+      // ignoreDuplicates => ON CONFLICT DO NOTHING. A plain upsert is
+      // ON CONFLICT DO UPDATE, which needs UPDATE privilege + an UPDATE RLS policy;
+      // chapter_progress only grants SELECT/INSERT/DELETE, so it was rejected.
       const { error } = await supabase
         .from("chapter_progress")
         .upsert(
           { user_id: user.id, course_id: courseId, chapter_id: chapterId },
-          { onConflict: "user_id,course_id,chapter_id" },
+          { onConflict: "user_id,course_id,chapter_id", ignoreDuplicates: true },
         );
       if (error) throw error;
     },

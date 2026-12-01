@@ -27,7 +27,8 @@ export default defineTool({
       .from("chapter_progress")
       .upsert(
         { user_id: ctx.getUserId(), course_id: courseSlug, chapter_id: chapterId },
-        { onConflict: "user_id,course_id,chapter_id" },
+        // DO NOTHING on conflict: the table has no UPDATE grant/policy.
+        { onConflict: "user_id,course_id,chapter_id", ignoreDuplicates: true },
       );
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
 

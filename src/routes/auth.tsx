@@ -2,7 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
+import { signInWithGoogle } from "@/lib/google-sign-in";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -75,17 +75,16 @@ function AuthPage() {
       // Remember where to land after the provider round-trip (the OAuth
       // redirect_uri must be a public same-origin URL, not /dashboard).
       sessionStorage.setItem("postAuthRedirect", safeRedirect ?? "/dashboard");
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
-      });
+      const result = await signInWithGoogle();
+      if (result.redirected) return; // browser is navigating away
       if (result.error) {
         sessionStorage.removeItem("postAuthRedirect");
         toast.error(result.error.message || "Google sign-in failed");
         setBusy(false);
         return;
       }
-      if (result.redirected) return; // browser is navigating away
-      // Session already set by the helper — the effect above will navigate.
+      // Popup flow (Lovable editor preview): session is already set — the effect
+      // above will navigate once the auth context sees the user.
     } catch (e) {
       sessionStorage.removeItem("postAuthRedirect");
       toast.error(e instanceof Error ? e.message : "Google sign-in failed");
