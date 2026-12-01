@@ -3,6 +3,7 @@ import {
   Outlet,
   createRootRouteWithContext,
   useRouter,
+  useLocation,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -14,7 +15,28 @@ import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Toaster } from "@/components/ui/sonner";
 
+// Lovable's hosting answers /~oauth/* itself. If the app ever renders one of
+// those paths (served from localhost/Vercel, or an old build), it is a broken
+// Google sign-in round-trip, not a missing page: send the user to the courses
+// page instead of showing a 404.
+const isOAuthPath = (path: string) => path.startsWith("/~oauth");
+
 function NotFoundComponent() {
+  const oauthPath = isOAuthPath(useLocation({ select: (l) => l.pathname }));
+  useEffect(() => {
+    if (!oauthPath) return;
+    sessionStorage.removeItem("postAuthRedirect");
+    window.location.replace("/courses");
+  }, [oauthPath]);
+
+  if (oauthPath) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4 text-muted-foreground">
+        Finishing sign-in…
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
@@ -106,9 +128,13 @@ function PostAuthRedirect() {
     const target = sessionStorage.getItem("postAuthRedirect");
     if (!target) return;
     sessionStorage.removeItem("postAuthRedirect");
-    if (target.startsWith("/") && !target.startsWith("//")) {
-      window.location.assign(target);
+    if (!target.startsWith("/") || target.startsWith("//")) return;
+    if (target === window.location.pathname) {
+      // Already here (e.g. Google returned to /courses): just drop the token hash.
+      if (window.location.hash) history.replaceState(null, "", target + window.location.search);
+      return;
     }
+    window.location.assign(target);
   }, [user, loading, router]);
   return null;
 }

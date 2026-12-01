@@ -39,7 +39,7 @@ function AuthPage() {
   useEffect(() => {
     if (!user) return;
     if (safeRedirect) window.location.assign(safeRedirect);
-    else router.navigate({ to: "/dashboard" });
+    else router.navigate({ to: "/courses" });
   }, [user, router, safeRedirect]);
 
 
@@ -72,9 +72,10 @@ function AuthPage() {
   const google = async () => {
     setBusy(true);
     try {
-      // Remember where to land after the provider round-trip (the OAuth
-      // redirect_uri must be a public same-origin URL, not /dashboard).
-      sessionStorage.setItem("postAuthRedirect", safeRedirect ?? "/dashboard");
+      // Google sends the user back to /courses (a real, public page). If they
+      // came from a specific chapter, PostAuthRedirect in __root takes them on
+      // from there.
+      sessionStorage.setItem("postAuthRedirect", safeRedirect ?? "/courses");
       const result = await signInWithGoogle();
       if (result.redirected) return; // browser is navigating away
       if (result.error) {

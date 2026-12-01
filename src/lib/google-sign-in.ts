@@ -60,8 +60,11 @@ async function supabaseGoogleSignIn(redirectTo: string): Promise<GoogleSignInRes
   return { redirected: true };
 }
 
+/** Where Google sends the user back to. Must be a page the app really serves. */
+export const GOOGLE_RETURN_PATH = "/courses";
+
 export async function signInWithGoogle(): Promise<GoogleSignInResult> {
-  const redirectTo = window.location.origin;
+  const redirectTo = window.location.origin + GOOGLE_RETURN_PATH;
 
   if (await lovableBrokerAvailable()) {
     const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: redirectTo });
