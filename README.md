@@ -39,7 +39,7 @@ explanation, and chapters unlock in order so no foundational step gets skipped.
 - **Secure data access** – Postgres Row-Level Security so each learner can only read and write their own progress.
 - **Light and dark themes** – follows the system setting and remembers the user's choice.
 - **AI-assistant integration (MCP)** – an OAuth-protected [Model Context Protocol](https://modelcontextprotocol.io)
-  server at `/mcp` lets assistants such as Claude list courses, read chapters and mark progress on a learner's behalf.
+  server at `/mcp` lets AI assistants list courses, read chapters and mark progress on a learner's behalf.
 - **Server-side rendering** – fast first paint and SEO-friendly pages with per-route metadata.
 
 ## Courses
